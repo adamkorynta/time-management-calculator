@@ -5,7 +5,7 @@
  */
 
 import { estimateHolidayHours } from './holidays'
-import { todayISO, workWeeksElapsed, yearTiming } from './dates'
+import { todayISO, yearTiming } from './dates'
 
 export const WEEKS_PER_YEAR = 52
 /** D3: =(7*8)/G3 — 7 holidays of 8 hours, fixed. */
@@ -56,7 +56,7 @@ export interface StatusInputs {
   asOf: string // B19 (ISO date); ignored while asOfAuto is on
   /** Use today's date as the as-of date (new; the workbook date was typed by hand). */
   asOfAuto: boolean
-  /** Estimate YTD total hours as completed work weeks × weekly schedule instead of typing it in. */
+  /** Estimate YTD total hours as the elapsed share of the year × annual hours instead of typing it in. */
   ytdHoursAuto: boolean
   /** Estimate holiday hours remaining from GEI's holiday calendar and the as-of date. */
   holidayAuto: boolean
@@ -206,10 +206,14 @@ export interface RemainingResult {
   pplUnusedHours: number
 }
 
-/** Estimated YTD hours: completed work weeks × weekly schedule (null for an invalid date). */
+/**
+ * Estimated YTD hours: the share of the calendar year elapsed × the annual hours (hours/week × 52).
+ * Calendar-based rather than weekday-based, so the hours left in the year don't depend on which days
+ * someone works (weekends included) and always add up to the annual total used elsewhere.
+ */
 export function estimateYtdHours(hoursPerWeek: number, asOf: string): number | null {
-  const weeks = workWeeksElapsed(asOf)
-  return weeks === null ? null : weeks * hoursPerWeek
+  const timing = yearTiming(asOf)
+  return timing === null ? null : Math.round(timing.fractionElapsed * hoursPerWeek * WEEKS_PER_YEAR)
 }
 
 /** Apply the "use today" and "estimate YTD hours" switches to produce the values the calculation uses. */

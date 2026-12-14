@@ -18,13 +18,13 @@ interface Props {
   /** Status with the auto switches applied (the YTD total and percentages actually used). */
   effective: StatusInputs
   hoursPerWeek: number
-  workWeeks: number | null
+  yearElapsed: number | null
   errors: FieldErrors
   onChange: (patch: Partial<StatusInputs>) => void
 }
 
 /** Year-to-date time: type hours or % on any row; the other column follows, using the YTD total as the base. */
-export default function YtdTable({ status, effective, hoursPerWeek, workWeeks, errors, onChange }: Props) {
+export default function YtdTable({ status, effective, hoursPerWeek, yearElapsed, errors, onChange }: Props) {
   const total = effective.ytdTotalHours
   const billablePct = effective.ytdBillablePct
   const otherPct = 1 - billablePct - effective.ytdPplPct - effective.ytdAdminPct - effective.ytdBdPct
@@ -122,7 +122,7 @@ export default function YtdTable({ status, effective, hoursPerWeek, workWeeks, e
           onChange={(e) => onChange({ ytdHoursAuto: e.target.checked, ytdTotalHours: e.target.checked ? status.ytdTotalHours : total })}
         />
         <label htmlFor="ytd-auto" className="form-check-label small">
-          Estimate total hours from date &amp; schedule{status.ytdHoursAuto && workWeeks !== null ? ` (${workWeeks} work weeks × ${hoursPerWeek} h)` : ''}
+          Estimate total hours from date &amp; schedule{status.ytdHoursAuto && yearElapsed !== null ? ` (${(yearElapsed * 100).toFixed(1)}% of the year × ${hoursPerWeek * 52} h)` : ''}
         </label>
       </div>
       <div className="form-text">Type hours or % on any row; the other column updates. The column you typed in (bold) stays fixed if the total changes.</div>

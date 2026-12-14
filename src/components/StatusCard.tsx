@@ -1,5 +1,5 @@
 import type { RemainingResult, StatusInputs } from '../lib/calc'
-import { workWeeksElapsed } from '../lib/dates'
+import { yearTiming } from '../lib/dates'
 import { fmtHours, fmtHours1, fmtPct } from '../lib/format'
 import { remainingHolidays } from '../lib/holidays'
 import type { FieldErrors } from '../lib/validate'
@@ -42,7 +42,7 @@ export default function StatusCard({ status, effective, hoursPerWeek, result, er
           {result.weeksRemaining !== null && <div className="form-text">{fmtHours1(result.weeksRemaining)} calendar weeks left in the year</div>}
         </div>
 
-        <YtdTable status={status} effective={effective} hoursPerWeek={hoursPerWeek} workWeeks={workWeeksElapsed(asOf)} errors={errors} onChange={onChange} />
+        <YtdTable status={status} effective={effective} hoursPerWeek={hoursPerWeek} yearElapsed={yearTiming(asOf)?.fractionElapsed ?? null} errors={errors} onChange={onChange} />
 
         <div className="mt-4">
           <RemainingTable status={status} effective={effective} result={result} errors={errors} onChange={onChange} />
