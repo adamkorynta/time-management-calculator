@@ -210,13 +210,19 @@ export interface RemainingResult {
 }
 
 /**
- * Estimated YTD hours: the share of the calendar year elapsed × the annual hours (hours/week × 52).
+ * Estimated YTD hours: the annual hours (hours/week × 52) minus the calendar share of the year still to come,
+ * rounded to whole working days.
  * Calendar-based rather than weekday-based, so the hours left in the year don't depend on which days
  * someone works (weekends included) and always add up to the annual total used elsewhere.
  */
 export function estimateYtdHours(hoursPerWeek: number, asOf: string): number | null {
   const timing = yearTiming(asOf)
-  return timing === null ? null : Math.round(timing.fractionElapsed * hoursPerWeek * WEEKS_PER_YEAR)
+  if (timing === null) return null
+  // Round what's left to whole working days (hours/week ÷ 5, i.e. 8 h on a 40 h schedule).
+  const annual = hoursPerWeek * WEEKS_PER_YEAR
+  const hoursPerDay = hoursPerWeek / 5
+  const remaining = hoursPerDay > 0 ? Math.round(((1 - timing.fractionElapsed) * annual) / hoursPerDay) * hoursPerDay : 0
+  return Math.max(0, annual - remaining)
 }
 
 /** Apply the "use today" and "estimate YTD hours" switches to produce the values the calculation uses. */
