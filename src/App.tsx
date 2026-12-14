@@ -19,9 +19,9 @@ const shared = decodeShare(window.location.hash)
 if (shared) window.history.replaceState(null, '', window.location.pathname + window.location.search)
 
 export default function App() {
-  const [plan, setPlan] = usePersistentState<PlanInputs>('tmc.plan.v2', DEFAULT_PLAN, shared?.plan, { normalize: normalizePlan, legacy: readLegacyPlan('tmc.plan.v1') })
-  const [status, setStatus] = usePersistentState<StatusInputs>('tmc.status.v1', DEFAULT_STATUS, shared?.status)
-  const [{ tierIdx }, setUi] = usePersistentState('tmc.ui.v1', { tierIdx: 3 }, shared ? { tierIdx: shared.tierIdx } : null)
+  const [plan, setPlan, planSaveFailed] = usePersistentState<PlanInputs>('tmc.plan.v2', DEFAULT_PLAN, shared?.plan, { normalize: normalizePlan, legacy: readLegacyPlan('tmc.plan.v1') })
+  const [status, setStatus, statusSaveFailed] = usePersistentState<StatusInputs>('tmc.status.v1', DEFAULT_STATUS, shared?.status)
+  const [{ tierIdx }, setUi, uiSaveFailed] = usePersistentState('tmc.ui.v1', { tierIdx: 3 }, shared ? { tierIdx: shared.tierIdx } : null)
   const [notice, setNotice] = useState<string | null>(shared ? 'Loaded inputs from a shared link. They are now saved in this browser.' : null)
 
   const effective = useMemo(() => resolveStatus(plan, status), [plan, status])
@@ -81,6 +81,11 @@ export default function App() {
       </nav>
 
       <main className="container-xl pb-5">
+        {(planSaveFailed || statusSaveFailed || uiSaveFailed) && (
+          <div className="alert alert-warning py-2 no-print" role="alert">
+            <strong>Your inputs can&rsquo;t be saved in this browser</strong>, so a refresh will reset them. Browser storage for this site is full or blocked (every project on this github.io address shares one quota). Clear this site&rsquo;s data in DevTools &rarr; Application &rarr; Local storage, or use <em>Copy share link</em> to keep a copy.
+          </div>
+        )}
         {notice && (
           <div className="alert alert-info py-2 no-print" role="status">
             {notice}

@@ -10,6 +10,7 @@ interface Options<T> {
 /**
  * useState mirrored to localStorage (merged over defaults so new fields survive older saves).
  * A `seed` (e.g. from a shared link) takes priority over what was saved.
+ * The third element is true while the latest save is failing, so the UI can warn that inputs won't survive a reload.
  */
 export function usePersistentState<T extends object>(key: string, initial: T, seed?: T | null, options: Options<T> = {}) {
   const [value, setValue] = useState<T>(() => {
@@ -26,13 +27,19 @@ export function usePersistentState<T extends object>(key: string, initial: T, se
     return options.legacy ?? initial
   })
 
+  const [saveFailed, setSaveFailed] = useState(false)
   useEffect(() => {
+    let failed = false
     try {
       localStorage.setItem(key, JSON.stringify(value))
     } catch {
-      /* ignore quota / privacy-mode errors */
+      // Quota exceeded (localStorage is shared by every project on the same github.io host) or storage blocked.
+      failed = true
     }
+    // Mirrors the outcome of writing to an external system (localStorage) into state.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setSaveFailed(failed)
   }, [key, value])
 
-  return [value, setValue] as const
+  return [value, setValue, saveFailed] as const
 }
