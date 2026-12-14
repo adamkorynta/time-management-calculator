@@ -1,50 +1,8 @@
-import { useState } from 'react'
 import type { OverheadBasis, OverheadRow, PlanInputs, PlanResult } from '../lib/calc'
 import { fmtHours, fmtPct } from '../lib/format'
 import { newRowId } from '../lib/plan'
 import type { FieldErrors } from '../lib/validate'
-
-/** A typed draft is only shown while it still matches the model (so Reset or other edits can't leave stale text). */
-const draftIsCurrent = (draft: string | null, value: number, scale: number) => draft !== null && Math.abs(Number(draft) / scale - value) < 1e-9
-
-/** Derived values show 2 decimals; the column the user typed in keeps full precision. */
-const round = (n: number, digits: number) => String(Math.round(n * 10 ** digits) / 10 ** digits)
-
-interface CellProps {
-  label: string
-  value: number
-  scale?: number
-  /** True when this column is the one the user last typed into (kept when the schedule changes). */
-  source: boolean
-  invalid: boolean
-  onCommit: (v: number) => void
-}
-
-/** Numeric table cell: shows the derived value, keeps a text draft while the user is typing. */
-function Cell({ label, value, scale = 1, source, invalid, onCommit }: CellProps) {
-  const [draft, setDraft] = useState<string | null>(null)
-  return (
-    <input
-      type="number"
-      inputMode="decimal"
-      min={0}
-      step="any"
-      aria-label={label}
-      className={`form-control form-control-sm text-end ${invalid ? 'is-invalid' : ''} ${source ? 'cell-source' : ''}`}
-      title={source ? 'You entered this column; it stays fixed if your schedule changes.' : undefined}
-      value={draftIsCurrent(draft, value, scale) ? draft! : round(value * scale, source ? 4 : 2)}
-      onBlur={() => setDraft(null)}
-      onChange={(e) => {
-        setDraft(e.target.value)
-        const n = e.target.valueAsNumber
-        onCommit(Number.isFinite(n) ? Math.round((n / scale) * 1e9) / 1e9 : 0)
-      }}
-    />
-  )
-}
-
-/** Read-only number shown in the same input shape (gray = calculated). */
-const Calc = ({ label, value }: { label: string; value: string }) => <input className="form-control form-control-sm text-end" aria-label={label} value={value} disabled readOnly />
+import { Calc, Cell, RowLabel } from './TableCell'
 
 interface Props {
   plan: PlanInputs
@@ -67,7 +25,7 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
 
   return (
     <div className="table-responsive">
-      <table className="table table-sm align-middle mb-2 overhead-table">
+      <table className="table table-sm align-middle mb-2 input-table">
         <thead>
           <tr>
             <th>Category</th>
@@ -81,7 +39,7 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
           {fixed.map((r) => (
             <tr key={r.key}>
               <td>
-                <input className="form-control form-control-sm" aria-label={`${r.label} (set above)`} value={`${r.label} (set above)`} title={r.label} disabled readOnly />
+                <RowLabel text={`${r.label} (set above)`} hint={r.label} />
               </td>
               <td>
                 <Calc label={`${r.label} hours per week`} value={fmtHours(r.hoursPerWeek)} />

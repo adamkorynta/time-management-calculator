@@ -47,6 +47,11 @@ export function overheadValueFromYear(basis: OverheadBasis, hoursPerYear: number
   return hoursPerYear
 }
 
+/** Rows of the year-to-date table whose share of YTD hours the user can enter as hours or %. */
+export type YtdKey = 'billable' | 'ppl' | 'admin' | 'bd'
+export const YTD_KEYS: readonly YtdKey[] = ['billable', 'ppl', 'admin', 'bd']
+export type YtdBasis = 'hours' | 'pct'
+
 export interface StatusInputs {
   asOf: string // B19 (ISO date); ignored while asOfAuto is on
   /** Use today's date as the as-of date (new; the workbook date was typed by hand). */
@@ -65,6 +70,13 @@ export interface StatusInputs {
   plannedPplRemaining: number // B33
   plannedHolidayRemaining: number // B34
   adjustedBillablePct: number // C36 (what-if, 0–1)
+  /**
+   * Which column the user last typed for each YTD row. The *Pct fields above are used for 'pct' rows;
+   * rows entered as hours keep that value in ytdHours and are converted at the current YTD total, so
+   * an estimated YTD total changing doesn't silently change hours the user typed.
+   */
+  ytdBasis: Record<YtdKey, YtdBasis>
+  ytdHours: Record<YtdKey, number>
 }
 
 export type AllocationGroup = 'fixed' | 'billable' | 'overhead'
@@ -204,10 +216,16 @@ export function estimateYtdHours(hoursPerWeek: number, asOf: string): number | n
 export function resolveStatus(p: PlanInputs, s: StatusInputs, today: string = todayISO()): StatusInputs {
   const asOf = s.asOfAuto ? today : s.asOf
   const estimate = s.ytdHoursAuto ? estimateYtdHours(p.hoursPerWeek, asOf) : null
+  const total = estimate ?? s.ytdTotalHours
+  const pct = (k: YtdKey, stored: number) => (s.ytdBasis[k] === 'hours' ? (total > 0 ? s.ytdHours[k] / total : 0) : stored)
   return {
     ...s,
     asOf,
-    ytdTotalHours: estimate ?? s.ytdTotalHours,
+    ytdTotalHours: total,
+    ytdBillablePct: pct('billable', s.ytdBillablePct),
+    ytdPplPct: pct('ppl', s.ytdPplPct),
+    ytdAdminPct: pct('admin', s.ytdAdminPct),
+    ytdBdPct: pct('bd', s.ytdBdPct),
     plannedHolidayRemaining: s.holidayAuto ? estimateHolidayHours(asOf, s.floatingUsed) : s.plannedHolidayRemaining,
   }
 }
@@ -292,4 +310,6 @@ export const DEFAULT_STATUS: StatusInputs = {
   plannedPplRemaining: 80,
   plannedHolidayRemaining: 40,
   adjustedBillablePct: 0.8,
+  ytdBasis: { billable: 'pct', ppl: 'pct', admin: 'pct', bd: 'pct' },
+  ytdHours: { billable: 0, ppl: 0, admin: 0, bd: 0 },
 }

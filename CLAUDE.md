@@ -17,7 +17,8 @@ Vite + React 19 + TypeScript + Bootstrap 5, deployed to GitHub Pages.
 - `src/lib/pplTable.ts` — PPL accrual table.
 - Non-billable categories are `PlanInputs.overhead: OverheadRow[]` (`basis` = the column the user last typed: week/year/pct, so that column stays fixed when the schedule changes). Billable is separate (`billablePct`). `src/lib/plan.ts` normalizes stored/shared data and migrates the old fixed-field shape.
 - `src/lib/xlsx.ts` builds the export from scratch (no template); its sheet layout shifts with the number of overhead rows (`sheetLayout`).
-- `src/components/` — `PlanCard`, `StatusCard`, `TargetsCard`, `NumField` (percent fields store 0–1, display 0–100).
+- `src/components/` — `PlanCard` + `OverheadTable`, `StatusCard` + `YtdTable` + `RemainingTable`, `TargetsCard`, `NumField` (percent fields store 0–1, display 0–100). Tables share `TableCell` (`Cell` editable, `Calc`/`RowLabel` gray read-only): green = user enters it, gray = calculated.
+- Status YTD rows (billable/PPL/admin/BD) can be typed as hours or %: `StatusInputs.ytdBasis`/`ytdHours` remember hour entries and `resolveStatus` converts them at the current YTD total (so an estimated total moving doesn't change typed hours). `computeRemaining` only sees the resolved `*Pct` fields. Planned PPL/holidays are stored as hours; days and % are display conversions.
 - State persists to localStorage (`tmc.plan.v2` — migrates from `v1` —, `tmc.status.v1`, `tmc.ui.v1`); bump the key suffix on breaking shape changes.
 
 ## Conventions

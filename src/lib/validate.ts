@@ -29,10 +29,11 @@ export function validateInputs(p: PlanInputs, s: StatusInputs): FieldErrors {
   if (Object.keys(rows).length) e.rows = rows
 
   if (s.ytdTotalHours < 0 || s.ytdTotalHours > annual) e.ytdTotalHours = `YTD hours must be between 0 and the annual ${annual} hours.`
-  if (!pctOk(s.ytdBillablePct)) e.ytdBillablePct = pctMsg
-  if (!pctOk(s.ytdPplPct)) e.ytdPplPct = pctMsg
-  if (!pctOk(s.ytdAdminPct)) e.ytdAdminPct = pctMsg
-  if (!pctOk(s.ytdBdPct)) e.ytdBdPct = pctMsg
+  const ytdMsg = (k: 'billable' | 'ppl' | 'admin' | 'bd') => (s.ytdBasis[k] === 'hours' ? 'Hours must be between 0 and the YTD total.' : pctMsg)
+  if (!pctOk(s.ytdBillablePct)) e.ytdBillablePct = ytdMsg('billable')
+  if (!pctOk(s.ytdPplPct)) e.ytdPplPct = ytdMsg('ppl')
+  if (!pctOk(s.ytdAdminPct)) e.ytdAdminPct = ytdMsg('admin')
+  if (!pctOk(s.ytdBdPct)) e.ytdBdPct = ytdMsg('bd')
   if (!pctOk(s.adjustedBillablePct)) e.adjustedBillablePct = pctMsg
 
   if (s.plannedPplRemaining < 0) e.plannedPplRemaining = 'Cannot be negative.'

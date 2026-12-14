@@ -82,3 +82,34 @@ describe('holiday calendar', () => {
     expect(estimateHolidayHours('2026-12-31', false)).toBe(8) // only the unused floating holiday
   })
 })
+
+describe('YTD rows entered as hours', () => {
+  const base = { ...DEFAULT_STATUS, asOfAuto: true, ytdHoursAuto: true }
+  it('converts hours to a share of the estimated YTD total', () => {
+    const s = resolveStatus(DEFAULT_PLAN, { ...base, ytdBasis: { ...base.ytdBasis, billable: 'hours' }, ytdHours: { ...base.ytdHours, billable: 1194.48 } }, '2026-10-22')
+    expect(s.ytdTotalHours).toBe(1680)
+    expect(s.ytdBillablePct).toBeCloseTo(0.711, 9)
+  })
+  it('keeps typed hours fixed when the estimated total moves, but lets a typed % scale', () => {
+    const st = { ...base, ytdBasis: { ...base.ytdBasis, billable: 'hours' as const }, ytdHours: { ...base.ytdHours, billable: 1200 }, ytdPplPct: 0.1 }
+    const earlier = resolveStatus(DEFAULT_PLAN, st, '2026-10-16') // 42 weeks = 1680 h
+    const later = resolveStatus(DEFAULT_PLAN, st, '2026-10-23') // 43 weeks = 1720 h
+    expect(earlier.ytdBillablePct * earlier.ytdTotalHours).toBeCloseTo(1200, 9)
+    expect(later.ytdBillablePct * later.ytdTotalHours).toBeCloseTo(1200, 9)
+    expect(later.ytdPplPct * later.ytdTotalHours).toBeGreaterThan(earlier.ytdPplPct * earlier.ytdTotalHours)
+  })
+  it('does not divide by a zero total', () => {
+    const s = resolveStatus(DEFAULT_PLAN, { ...base, ytdHoursAuto: false, ytdTotalHours: 0, ytdBasis: { ...base.ytdBasis, ppl: 'hours' }, ytdHours: { ...base.ytdHours, ppl: 5 } }, '2026-10-22')
+    expect(s.ytdPplPct).toBe(0)
+  })
+  it('sanitizes the per-row records in shared links', () => {
+    const raw = btoa(JSON.stringify({ status: { ytdBasis: { billable: 'hours', ppl: 'bogus', admin: 7 }, ytdHours: { billable: 100, ppl: 'x', bd: null } } })).replace(/=+$/, '')
+    const out = decodeShare('#d=' + raw)!
+    expect(out.status.ytdBasis).toEqual({ billable: 'hours', ppl: 'pct', admin: 'pct', bd: 'pct' })
+    expect(out.status.ytdHours).toEqual({ billable: 100, ppl: 0, admin: 0, bd: 0 })
+  })
+  it('migrates older saves that lack the records (merged over defaults)', () => {
+    const merged = { ...DEFAULT_STATUS, ...{ ytdBillablePct: 0.6 } }
+    expect(merged.ytdBasis.billable).toBe('pct')
+  })
+})

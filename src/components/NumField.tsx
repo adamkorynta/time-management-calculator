@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import Tip from './Tip'
 
 interface Props {
   label: string
@@ -33,11 +34,7 @@ export default function NumField({ label, value, onChange, unit = 'none', min = 
       <label htmlFor={id} className="form-label mb-1 flex-grow-1 d-flex align-items-end">
         <span>
         {label}
-        {tip && (
-          <span className="tip ms-1" title={tip} tabIndex={0} role="img" aria-label={`Help: ${tip}`}>
-            ⓘ
-          </span>
-        )}
+        {tip && <Tip text={tip} />}
         </span>
       </label>
       <div className="input-group">
