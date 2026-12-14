@@ -80,7 +80,11 @@ D36 = 70.24%.
 - **D36 (Revised year-end billable %)** is `(B26 + (B30 − B33 − B34) × C36) / G3` in the workbook, i.e. the what-if % applies to
   the workable hours only. The app (and its .xlsx export) uses `(B26 + B30 × C36) / G3`: the what-if % applies to **all** remaining
   hours, ignoring planned PPL/holidays, and shows a warning with the hours of planned time off it would consume when it exceeds
-  `workable ÷ remaining`. With the workbook defaults this gives 74.86% instead of 70.24%. The revised-target formula (B36) is unchanged.
+  `workable ÷ remaining`. With the workbook defaults this gives 74.86% instead of 70.24%.
+- **B36 (Revised target billable %)** is `(B32 − B26) / (B30 − B33 − B34)` in the workbook. Billable % is a share of total hours, so the app
+  (and export) uses `(B32 − B26) / B30`: planned PPL/holidays are not carved out of the denominator, and a warning shows the hours
+  of planned time off the target would consume when the hours still needed exceed the workable hours. With the workbook defaults this
+  gives 86.1% (not 92.68%); "not achievable" now means more than 100% of all remaining hours.
 
 ## Workbook quirks (preserved or fixed in the app)
 - Instruction #4 mentions D5–D8, but the editable percentages are actually D6–D9 (D5 is derived from B5). App labels fields by name.

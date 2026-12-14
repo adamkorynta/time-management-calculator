@@ -35,10 +35,13 @@ describe('computeRemaining (workbook defaults)', () => {
   })
 
   it('matches revised targets', () => {
-    expect(r.revisedBillablePct).toBeCloseTo(0.926825, 9)
-    expect(r.revisedBillableHoursPerWeek).toBeCloseTo(37.073, 9)
-    expect(r.revisedNonBillablePct).toBeCloseTo(0.073175, 9)
-    expect(r.revisedNonBillableHoursPerWeek).toBeCloseTo(2.927, 9)
+    // Deliberately differs from the workbook's B36 (0.926825, workable hours only): the % applies to all remaining hours.
+    const pct = (1664 - 181.08) / 1720
+    expect(r.revisedBillablePct).toBeCloseTo(pct, 9)
+    expect(r.revisedBillableHoursPerWeek).toBeCloseTo(pct * 40, 9)
+    expect(r.revisedNonBillablePct).toBeCloseTo(1 - pct, 9)
+    expect(r.revisedNonBillableHoursPerWeek).toBeCloseTo((1 - pct) * 40, 9)
+    expect(r.revisedLeaveConflictHours).toBe(0) // 1,482.92 needed vs 1,600 workable
   })
 
   it('matches adjusted what-if column', () => {
@@ -50,8 +53,8 @@ describe('computeRemaining (workbook defaults)', () => {
 })
 
 describe('edge cases', () => {
-  it('returns null revised target when no workable hours remain', () => {
-    const r = computeRemaining(DEFAULT_PLAN, { ...DEFAULT_STATUS, plannedPplRemaining: 1680, plannedHolidayRemaining: 40 })
+  it('returns null revised target when no hours remain', () => {
+    const r = computeRemaining(DEFAULT_PLAN, { ...DEFAULT_STATUS, ytdTotalHours: 2080 })
     expect(r.revisedBillablePct).toBeNull()
     expect(r.revisedBillableHoursPerWeek).toBeNull()
   })
@@ -77,7 +80,7 @@ describe('pace and achievability', () => {
   it('flags behind pace and an infeasible target', () => {
     // User's real YTD: 1,680 h at 71.1% vs 75% goal, 16 holiday hours left.
     const r = computeRemaining({ ...DEFAULT_PLAN, billablePct: 0.75 }, { ...DEFAULT_STATUS, ytdTotalHours: 1680, ytdBillablePct: 0.711, plannedPplRemaining: 0, plannedHolidayRemaining: 16 })
-    expect(r.revisedBillablePct).toBeCloseTo(0.951875, 6)
+    expect(r.revisedBillablePct).toBeCloseTo((0.75 * 2080 - 0.711 * 1680) / 400, 9) // of all 400 remaining hours
     expect(r.pace).toBe('onPace') // 3.9 points under: within the 5-point band
     expect(r.paceDeltaHours).toBeCloseTo(-65.52, 6)
     expect(r.targetStatus).toBe('achievable')
@@ -86,8 +89,8 @@ describe('pace and achievability', () => {
   it('reports not achievable when revised % exceeds 100%', () => {
     const r = computeRemaining({ ...DEFAULT_PLAN, billablePct: 0.8 }, { ...DEFAULT_STATUS, ytdTotalHours: 1680, ytdBillablePct: 0.711, plannedPplRemaining: 0, plannedHolidayRemaining: 16 })
     expect(r.targetStatus).toBe('impossible')
-    expect(r.shortfallHours).toBeCloseTo(0.8 * 2080 - 0.711 * 1680 - 384, 6)
-    expect(r.maxYearEndBillablePct).toBeCloseTo((0.711 * 1680 + 384) / 2080, 9)
+    expect(r.shortfallHours).toBeCloseTo(0.8 * 2080 - 0.711 * 1680 - 400, 6)
+    expect(r.maxYearEndBillablePct).toBeCloseTo((0.711 * 1680 + 400) / 2080, 9)
   })
   it('reports met when already ahead of target hours', () => {
     const r = computeRemaining(DEFAULT_PLAN, { ...DEFAULT_STATUS, ytdTotalHours: 2000, ytdBillablePct: 0.9 })

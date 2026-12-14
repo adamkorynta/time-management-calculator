@@ -125,7 +125,7 @@ export function buildCells(p: PlanInputs, s: StatusInputs, plan: PlanResult, r: 
     [`A${R.holRem}`]: t('Estimated Holiday Hours for Remainder of the Year'), [`B${R.holRem}`]: { v: s.plannedHolidayRemaining, s: S.inNum },
     [`C${R.hdr}`]: t('Adjusted', S.bold), [`D${R.hdr}`]: t('Revised Year-end Target', S.bold),
     [`A${R.rev}`]: t('Revised Target Billable %'),
-    [`B${R.rev}`]: { f: `(B${R.origHrs}-B${R.bHrs})/(B${R.rem}-B${R.pplRem}-B${R.holRem})`, v: r.revisedBillablePct, s: S.boldPct },
+    [`B${R.rev}`]: { f: `(B${R.origHrs}-B${R.bHrs})/B${R.rem}`, v: r.revisedBillablePct, s: S.boldPct },
     [`C${R.rev}`]: { v: s.adjustedBillablePct, s: S.inPct },
     [`D${R.rev}`]: { f: `((B${R.bHrs}+B${R.rem}*C${R.rev})/G3)`, v: r.yearEndBillablePct, s: S.pct },
     [`A${R.wk}`]: t('Revised Target Billable Hours per Week'),

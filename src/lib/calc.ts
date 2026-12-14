@@ -170,7 +170,8 @@ export interface RemainingResult {
   workableHoursRemaining: number
   /** Billable hours still needed to hit the original target: B32-B26 */
   billableHoursStillNeeded: number
-  revisedBillablePct: number | null // B36
+  /** B36, changed: billable hours still needed ÷ ALL hours remaining (planned PPL/holidays not carved out; see revisedLeaveConflictHours). */
+  revisedBillablePct: number | null
   revisedBillableHoursPerWeek: number | null // B37
   revisedNonBillablePct: number | null // B38
   revisedNonBillableHoursPerWeek: number | null // B39
@@ -182,6 +183,8 @@ export interface RemainingResult {
    * holidays are not carved out first; the workbook applied it to the workable hours only).
    */
   yearEndBillablePct: number | null
+  /** Hours of planned PPL/holiday you would have to work to hit the target (needed − workable; 0 if none). */
+  revisedLeaveConflictHours: number
   /** Hours the what-if asks you to bill beyond the workable hours, i.e. planned PPL/holiday you would have to give up. */
   whatIfLeaveConflictHours: number
   /** Highest what-if % that still leaves your planned PPL and holidays untouched (workable ÷ hours remaining). */
@@ -194,9 +197,9 @@ export interface RemainingResult {
   /** YTD billable hours minus (target % × YTD total hours). */
   paceDeltaHours: number
   targetStatus: TargetStatus
-  /** Billable hours short of the target even at 100% billable for all workable hours (0 if achievable). */
+  /** Billable hours short of the target even at 100% billable for all remaining hours (0 if achievable). */
   shortfallHours: number
-  /** Best possible year-end billable % (100% billable for the rest of the year). */
+  /** Best possible year-end billable % (100% billable for all remaining hours). */
   maxYearEndBillablePct: number | null
   /** Sum of the informational YTD PPL + Admin + BD percentages (compare with YTD non-billable total). */
   ytdBreakdownPct: number
@@ -242,7 +245,8 @@ export function computeRemaining(p: PlanInputs, s: StatusInputs): RemainingResul
   const workable = hoursRemaining - s.plannedPplRemaining - s.plannedHolidayRemaining
   const billableHoursStillNeeded = originalBillableHours - ytdBillableHours
 
-  const revised = workable > 0 ? div(billableHoursStillNeeded, workable) : null
+  // B36, changed: as a share of ALL remaining hours (billable % is of total hours; planned PPL/holidays are not removed first).
+  const revised = hoursRemaining > 0 ? div(billableHoursStillNeeded, hoursRemaining) : null
   const perWeek = (v: number | null) => (v === null ? null : v * p.hoursPerWeek)
   const nonBillable = revised === null ? null : 1 - revised
   const timing = yearTiming(s.asOf)
@@ -274,8 +278,9 @@ export function computeRemaining(p: PlanInputs, s: StatusInputs): RemainingResul
     paceDeltaPct,
     paceDeltaHours: ytdBillableHours - p.billablePct * s.ytdTotalHours,
     targetStatus,
-    shortfallHours: targetStatus === 'impossible' ? billableHoursStillNeeded - Math.max(workable, 0) : 0,
-    maxYearEndBillablePct: div(ytdBillableHours + Math.max(workable, 0), g3),
+    shortfallHours: targetStatus === 'impossible' ? billableHoursStillNeeded - Math.max(hoursRemaining, 0) : 0,
+    revisedLeaveConflictHours: billableHoursStillNeeded > 0 ? Math.max(0, billableHoursStillNeeded - Math.max(workable, 0)) : 0,
+    maxYearEndBillablePct: div(ytdBillableHours + Math.max(hoursRemaining, 0), g3),
     ytdBreakdownPct: s.ytdPplPct + s.ytdAdminPct + s.ytdBdPct,
     pplUsedYtdHours: s.ytdPplPct * s.ytdTotalHours,
     pplUnusedHours: p.pplHoursPerYear - s.ytdPplPct * s.ytdTotalHours,

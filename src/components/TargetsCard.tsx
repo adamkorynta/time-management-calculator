@@ -34,10 +34,15 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
         {infeasible && (
           <div className="alert alert-danger" role="alert">
             <strong>Target not achievable.</strong>{' '}
-            {r.workableHoursRemaining <= 0
-              ? 'No workable hours remain after planned PPL and holiday.'
-              : `You need ${fmtHours(r.billableHoursStillNeeded)} more billable hours but only ${fmtHours(r.workableHoursRemaining)} workable hours remain (${fmtPct(r.revisedBillablePct)} billable required).`}{' '}
-            Even at 100% billable for the rest of the year you would finish at {fmtPct(r.maxYearEndBillablePct)} — {fmtHours(r.shortfallHours)} hours short of your {fmtPct(r.originalBillablePct, 0)} target. Consider lowering the original target, or reducing planned PPL.
+            {r.hoursRemaining <= 0
+              ? 'No hours remain in the year.'
+              : `You need ${fmtHours(r.billableHoursStillNeeded)} more billable hours but only ${fmtHours(r.hoursRemaining)} hours remain (${fmtPct(r.revisedBillablePct)} billable required).`}{' '}
+            Even at 100% billable for the rest of the year you would finish at {fmtPct(r.maxYearEndBillablePct)} — {fmtHours(r.shortfallHours)} hours short of your {fmtPct(r.originalBillablePct, 0)} target. Consider lowering the original target.
+          </div>
+        )}
+        {!infeasible && !met && r.revisedLeaveConflictHours > 0.005 && (
+          <div className="alert alert-warning" role="status">
+            <strong>Hitting the target means working your planned time off.</strong> You need {fmtHours(r.billableHoursStillNeeded)} billable hours but only {fmtHours(r.workableHoursRemaining)} h remain after planned PPL ({fmtHours(status.plannedPplRemaining)} h) and holidays ({fmtHours(status.plannedHolidayRemaining)} h) — {fmtHours(r.revisedLeaveConflictHours)} h too many.
           </div>
         )}
         {met && (
@@ -125,7 +130,7 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
           </div>
         )}
         <p className="form-text mb-0">
-          Revised % = (original billable hours − YTD billable hours) ÷ (hours remaining − est. PPL − est. holiday). The what-if applies to all remaining hours (planned PPL and holidays are not removed first) and warns if it would eat into them. Weekly hours use your {plan.hoursPerWeek}-hour schedule.
+          Revised % = (original billable hours − YTD billable hours) ÷ hours remaining. Like the what-if, it applies to all remaining hours (planned PPL and holidays are not removed first) and warns if reaching it would eat into them. Weekly hours use your {plan.hoursPerWeek}-hour schedule.
         </p>
       </div>
     </div>

@@ -12,7 +12,7 @@ describe('buildXlsx', () => {
     const sheet = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
     const L = sheetLayout(DEFAULT_PLAN.overhead.length)
     expect(L.total).toBe(12)
-    expect(sheet).toContain('<f>(B28-B22)/(B26-B29-B30)</f>') // revised billable %, rows shifted by the 2 added overhead rows
+    expect(sheet).toContain('<f>(B28-B22)/B26</f>') // revised billable %, rows shifted by the 2 added overhead rows
     expect(sheet).toContain('<f>1-B21</f>')
     expect(sheet).toContain('<c r="G2" s="5"><v>40</v></c>')
     expect(sheet).toContain(`<c r="B${L.asOf}" s="6"><v>46090</v></c>`)
