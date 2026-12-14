@@ -118,7 +118,7 @@ export default function App() {
             <div className="card h-100">
               <div className="card-header fw-semibold">Annual time allocation</div>
               <div className="card-body">
-                <AllocationDonut plan={planResult} />
+                <AllocationDonut plan={planResult} remaining={remaining} />
               </div>
             </div>
           </div>
@@ -126,11 +126,11 @@ export default function App() {
             <div className="card h-100">
               <div className="card-header fw-semibold">YTD billable vs. target</div>
               <div className="card-body text-center">
-                <BillableGauge actual={status.ytdBillablePct} target={plan.billablePct} pace={remaining.pace} />
+                <BillableGauge actual={effective.ytdBillablePct} target={plan.billablePct} pace={remaining.pace} projected={remaining.yearEndBillablePct} />
                 <div className="mt-2">
                   <PaceBadge result={remaining} />
                 </div>
-                <div className="small text-body-secondary mt-2">Gold tick = original target ({(plan.billablePct * 100).toFixed(0)}%)</div>
+                <div className="small text-body-secondary mt-2">Gold tick = original target ({(plan.billablePct * 100).toFixed(0)}%). Dark tick and dashed arc = projected year-end{remaining.yearEndBillablePct === null ? '' : ` (${(remaining.yearEndBillablePct * 100).toFixed(1)}%)`} at your what-if billable % ({(effective.adjustedBillablePct * 100).toFixed(0)}%).</div>
               </div>
             </div>
           </div>
