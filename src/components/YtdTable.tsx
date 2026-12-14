@@ -28,6 +28,7 @@ export default function YtdTable({ status, effective, hoursPerWeek, yearElapsed,
   const total = effective.ytdTotalHours
   const billablePct = effective.ytdBillablePct
   const otherPct = 1 - billablePct - effective.ytdPplPct - effective.ytdAdminPct - effective.ytdBdPct
+  /** PPL + Admin + BD can't exceed the non-billable total. */
   const otherBad = otherPct < -0.0051
   const messages = [errors.ytdTotalHours, errors.ytdBillablePct, errors.ytdPplPct, errors.ytdAdminPct, errors.ytdBdPct].filter((m): m is string => Boolean(m))
 
@@ -81,17 +82,6 @@ export default function YtdTable({ status, effective, hoursPerWeek, yearElapsed,
               </tr>
             )
           })}
-          <tr>
-            <td>
-              <RowLabel text="Other non-billable" hint="Calculated: non-billable time (100% − billable) not covered by PPL, Admin or BD." />
-            </td>
-            <td>
-              <Calc label="Other non-billable – hours" value={fmtHours(otherPct * total)} invalid={otherBad} />
-            </td>
-            <td>
-              <Calc label="Other non-billable – percent" value={(otherPct * 100).toFixed(2)} invalid={otherBad} />
-            </td>
-          </tr>
         </tbody>
         <tfoot>
           <tr className="fw-semibold">
