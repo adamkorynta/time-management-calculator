@@ -39,7 +39,7 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
           {fixed.map((r) => (
             <tr key={r.key}>
               <td>
-                <RowLabel text={`${r.label} (set above)`} hint={r.label} />
+                <RowLabel text={r.key === 'ppl' ? `${r.label} (set above)` : r.label} hint={r.label} />
               </td>
               <td>
                 <Calc label={`${r.label} hours per week`} value={fmtHours(r.hoursPerWeek)} />
