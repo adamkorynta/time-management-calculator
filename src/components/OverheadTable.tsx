@@ -39,13 +39,17 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
           {fixed.map((r) => (
             <tr key={r.key}>
               <td>
-                <RowLabel text={r.key === 'ppl' ? `${r.label} (set above)` : r.label} hint={r.label} />
+                <RowLabel text={r.label} hint={r.key === 'ppl' ? 'Annual paid personal leave accrual: enter hours/year (the selector below looks it up from the accrual table).' : r.label} />
               </td>
               <td>
                 <Calc label={`${r.label} hours per week`} value={fmtHours(r.hoursPerWeek)} />
               </td>
               <td>
-                <Calc label={`${r.label} hours per year`} value={fmtHours(r.hoursPerYear)} />
+                {r.key === 'ppl' ? (
+                  <Cell label="PPL hours per year" value={r.hoursPerYear} invalid={Boolean(errors.pplHoursPerYear)} onCommit={(v) => onChange({ pplHoursPerYear: v })} />
+                ) : (
+                  <Calc label={`${r.label} hours per year`} value={fmtHours(r.hoursPerYear)} />
+                )}
               </td>
               <td>
                 <Calc label={`${r.label} percent`} value={fmtPct(r.pct, 2).replace('%', '')} />
@@ -117,12 +121,13 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
           </tr>
         </tfoot>
       </table>
+      {errors.pplHoursPerYear && <div className="text-danger small">{errors.pplHoursPerYear}</div>}
       {Object.values(errors.rows ?? {}).map((m) => (
         <div key={m} className="text-danger small">
           {m}
         </div>
       ))}
-      <div className="form-text">Type into any column of a row; the other two update. The column you typed in (bold) stays fixed if your schedule changes. Gray rows are calculated.</div>
+      <div className="form-text">Type into any column of a row; the other two update. The column you typed in (bold) stays fixed if your schedule changes. Gray cells are calculated; PPL is entered as hours/year.</div>
     </div>
   )
 }

@@ -30,29 +30,8 @@ export default function PlanCard({ plan, result, errors, tierIdx, onTierChange, 
             <NumField label="Schedule (hours/week)" unit="h" value={plan.hoursPerWeek} error={errors.hoursPerWeek} tip="Your standard weekly schedule. Drives annual hours (× 52) and every percentage below." onChange={(v) => onChange({ hoursPerWeek: v })} help={`= ${fmtHours(annual)} hours/year`} />
           </div>
           <div className="col-sm-6">
-            <NumField label="PPL (hours/year)" unit="h" value={plan.pplHoursPerYear} error={errors.pplHoursPerYear} tip="Paid personal leave you accrue per year. Look it up from the accrual table with the selector below." onChange={(v) => onChange({ pplHoursPerYear: v })} />
-          </div>
-        </div>
-
-        <div className="input-group input-group-sm mb-3">
-          <span className="input-group-text">Years at GEI + prior credit</span>
-          <select className="form-select" value={tierIdx} onChange={(e) => onTierChange(Number(e.target.value))} aria-label="Years of service tier">
-            {PPL_TABLE.map((t, i) => (
-              <option key={t.label} value={i}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          <button className="btn btn-outline-primary" disabled={suggested === null} onClick={() => suggested !== null && onChange({ pplHoursPerYear: suggested })}>
-            {suggested === null ? 'No table (<30 h/wk)' : `Use ${suggested} h`}
-          </button>
-        </div>
-
-        <h6 className="mt-4">Project billable target</h6>
-        <div className="row">
-          <div className="col-sm-6">
             <NumField
-              label="Billable %"
+              label="Project billable target %"
               unit="pct"
               max={100}
               value={plan.billablePct}
@@ -64,8 +43,22 @@ export default function PlanCard({ plan, result, errors, tierIdx, onTierChange, 
           </div>
         </div>
 
-        <h6 className="mt-3">Non-billable time</h6>
+        <h6 className="mt-2">Non-billable time</h6>
         <OverheadTable plan={plan} result={result} errors={errors} onChange={onChange} />
+
+        <div className="input-group input-group-sm mb-3">
+          <span className="input-group-text">PPL accrual: years at GEI + prior credit</span>
+          <select className="form-select" value={tierIdx} onChange={(e) => onTierChange(Number(e.target.value))} aria-label="Years of service tier">
+            {PPL_TABLE.map((t, i) => (
+              <option key={t.label} value={i}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <button className="btn btn-outline-primary" disabled={suggested === null} onClick={() => suggested !== null && onChange({ pplHoursPerYear: suggested })}>
+            {suggested === null ? 'No table (<30 h/wk)' : `Use ${suggested} h`}
+          </button>
+        </div>
 
         {status === 'balanced' ? (
           <div className="text-success small" role="status">
