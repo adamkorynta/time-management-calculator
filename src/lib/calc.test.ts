@@ -41,7 +41,6 @@ describe('computeRemaining (workbook defaults)', () => {
     expect(r.revisedBillableHoursPerWeek).toBeCloseTo(pct * 40, 9)
     expect(r.revisedNonBillablePct).toBeCloseTo(1 - pct, 9)
     expect(r.revisedNonBillableHoursPerWeek).toBeCloseTo((1 - pct) * 40, 9)
-    expect(r.revisedLeaveConflictHours).toBe(0) // 1,482.92 needed vs 1,600 workable
   })
 
   it('matches adjusted what-if column', () => {

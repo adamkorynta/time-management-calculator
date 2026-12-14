@@ -170,7 +170,7 @@ export interface RemainingResult {
   workableHoursRemaining: number
   /** Billable hours still needed to hit the original target: B32-B26 */
   billableHoursStillNeeded: number
-  /** B36, changed: billable hours still needed ÷ ALL hours remaining (planned PPL/holidays not carved out; see revisedLeaveConflictHours). */
+  /** B36, changed: billable hours still needed ÷ ALL hours remaining (planned PPL/holidays not carved out). */
   revisedBillablePct: number | null
   revisedBillableHoursPerWeek: number | null // B37
   revisedNonBillablePct: number | null // B38
@@ -183,8 +183,6 @@ export interface RemainingResult {
    * holidays are not carved out first; the workbook applied it to the workable hours only).
    */
   yearEndBillablePct: number | null
-  /** Hours of planned PPL/holiday you would have to work to hit the target (needed − workable; 0 if none). */
-  revisedLeaveConflictHours: number
   /** Hours the what-if asks you to bill beyond the workable hours, i.e. planned PPL/holiday you would have to give up. */
   whatIfLeaveConflictHours: number
   /** Highest what-if % that still leaves your planned PPL and holidays untouched (workable ÷ hours remaining). */
@@ -285,7 +283,6 @@ export function computeRemaining(p: PlanInputs, s: StatusInputs): RemainingResul
     paceDeltaHours: ytdBillableHours - p.billablePct * s.ytdTotalHours,
     targetStatus,
     shortfallHours: targetStatus === 'impossible' ? billableHoursStillNeeded - Math.max(hoursRemaining, 0) : 0,
-    revisedLeaveConflictHours: billableHoursStillNeeded > 0 ? Math.max(0, billableHoursStillNeeded - Math.max(workable, 0)) : 0,
     maxYearEndBillablePct: div(ytdBillableHours + Math.max(hoursRemaining, 0), g3),
     ytdBreakdownPct: s.ytdPplPct + s.ytdAdminPct + s.ytdBdPct,
     pplUsedYtdHours: s.ytdPplPct * s.ytdTotalHours,
