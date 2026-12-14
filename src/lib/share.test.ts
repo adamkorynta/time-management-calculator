@@ -36,8 +36,8 @@ describe('validation', () => {
 
 describe('dates', () => {
   it('computes weeks remaining', () => {
-    expect(yearTiming('2026-10-22')!.daysRemaining).toBe(70)
-    expect(yearTiming('2026-12-31')!.weeksRemaining).toBe(0)
+    expect(yearTiming('2026-10-22')!.daysRemaining).toBe(71) // includes the as-of day
+    expect(yearTiming('2026-12-31')!.weeksRemaining).toBe(1 / 7)
     expect(yearTiming('nonsense')).toBeNull()
   })
   it('converts to Excel serials', () => {
@@ -47,14 +47,14 @@ describe('dates', () => {
 
 describe('estimated YTD hours', () => {
   it('prorates the annual hours by the share of the calendar year elapsed', () => {
-    expect(estimateYtdHours(40, '2026-10-22')).toBe(1681) // ≈ the real 1,680 h report
-    expect(estimateYtdHours(40, '2026-12-31')).toBe(2080)
-    expect(estimateYtdHours(40, '2026-12-14')).toBe(1983) // 97 h (≈ 12 days) left, not 80
+    expect(estimateYtdHours(40, '2026-10-22')).toBe(1675) // ≈ the real 1,680 h report (as-of day not yet worked)
+    expect(estimateYtdHours(40, '2026-12-31')).toBe(2074)
+    expect(estimateYtdHours(40, '2026-12-14')).toBe(1977) // 103 h left (today still to work), not 80
   })
   it('resolveStatus applies the switches', () => {
     const on = resolveStatus(DEFAULT_PLAN, { ...DEFAULT_STATUS, asOfAuto: true, ytdHoursAuto: true }, '2026-10-22')
     expect(on.asOf).toBe('2026-10-22')
-    expect(on.ytdTotalHours).toBe(1681)
+    expect(on.ytdTotalHours).toBe(1675)
     const off = resolveStatus(DEFAULT_PLAN, { ...DEFAULT_STATUS, asOfAuto: false, ytdHoursAuto: false, ytdTotalHours: 1500 }, '2026-10-22')
     expect(off.asOf).toBe(DEFAULT_STATUS.asOf)
     expect(off.ytdTotalHours).toBe(1500)
@@ -81,8 +81,8 @@ describe('holiday calendar', () => {
 describe('YTD rows entered as hours', () => {
   const base = { ...DEFAULT_STATUS, asOfAuto: true, ytdHoursAuto: true }
   it('converts hours to a share of the estimated YTD total', () => {
-    const s = resolveStatus(DEFAULT_PLAN, { ...base, ytdBasis: { ...base.ytdBasis, billable: 'hours' }, ytdHours: { ...base.ytdHours, billable: 1195.191 } }, '2026-10-22')
-    expect(s.ytdTotalHours).toBe(1681)
+    const s = resolveStatus(DEFAULT_PLAN, { ...base, ytdBasis: { ...base.ytdBasis, billable: 'hours' }, ytdHours: { ...base.ytdHours, billable: 1190.925 } }, '2026-10-22')
+    expect(s.ytdTotalHours).toBe(1675)
     expect(s.ytdBillablePct).toBeCloseTo(0.711, 9)
   })
   it('keeps typed hours fixed when the estimated total moves, but lets a typed % scale', () => {
