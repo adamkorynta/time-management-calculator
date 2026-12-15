@@ -15,10 +15,20 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
   const byKey = Object.fromEntries(result.rows.map((r) => [r.key, r]))
   const fixed = result.rows.filter((r) => r.group === 'fixed')
   const billable = byKey.billable
-  const nonBillable = result.rows.filter((r) => r.group !== 'billable')
-  const nbWeek = nonBillable.reduce((t, r) => t + r.hoursPerWeek, 0)
-  const nbYear = nonBillable.reduce((t, r) => t + r.hoursPerYear, 0)
-  const nbPct = nonBillable.reduce((t, r) => t + r.pct, 0)
+  const other = result.rows.filter((r) => r.group !== 'billable' && r.group !== 'fixed')
+  const sum = (rows: typeof fixed) => ({
+    week: rows.reduce((t, r) => t + r.hoursPerWeek, 0),
+    year: rows.reduce((t, r) => t + r.hoursPerYear, 0),
+    pct: rows.reduce((t, r) => t + r.pct, 0),
+  })
+  const fixedSum = sum(fixed)
+  const otherSum = sum(other)
+  const nb = sum([...fixed, ...other])
+  const subtotals = [
+    { label: 'Non-billable subtotal', s: nb, part: false },
+    { label: 'PPL + holiday', s: fixedSum, part: true },
+    { label: 'Other non-billable', s: otherSum, part: true },
+  ]
 
   const update = (id: string, patch: Partial<OverheadRow>) => onChange({ overhead: plan.overhead.map((r) => (r.id === id ? { ...r, ...patch } : r)) })
   const setCell = (id: string, basis: OverheadBasis, value: number) => update(id, { basis, value })
@@ -98,13 +108,15 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
               </button>
             </td>
           </tr>
-          <tr className="fw-semibold">
-            <td>Non-billable subtotal</td>
-            <td className="text-end">{fmtHours(nbWeek)}</td>
-            <td className="text-end">{fmtHours(nbYear)}</td>
-            <td className="text-end">{fmtPct(nbPct, 2)}</td>
-            <td />
-          </tr>
+          {subtotals.map(({ label, s, part }) => (
+            <tr key={label} className={part ? 'text-muted small' : 'fw-semibold'}>
+              <td className={part ? 'ps-4' : undefined}>{label}</td>
+              <td className="text-end">{fmtHours(s.week)}</td>
+              <td className="text-end">{fmtHours(s.year)}</td>
+              <td className="text-end">{fmtPct(s.pct, 2)}</td>
+              <td />
+            </tr>
+          ))}
           <tr className="fw-semibold">
             <td>Project Billable</td>
             <td className="text-end">{fmtHours(billable.hoursPerWeek)}</td>
