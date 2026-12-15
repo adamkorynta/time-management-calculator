@@ -89,7 +89,7 @@ export default function YtdTable({ status, effective, hoursPerWeek, yearElapsed,
               Non-billable subtotal <Tip text="Calculated as 100% − billable. As in the original workbook, only the total hours and the billable row drive the calculation." />
             </td>
             <td className="text-end">{fmtHours(total * (1 - billablePct))}</td>
-            <td className="text-end">{fmtPct(1 - billablePct, 2)}</td>
+            <td className="text-end">{fmtPct(1 - billablePct)}</td>
           </tr>
         </tfoot>
       </table>

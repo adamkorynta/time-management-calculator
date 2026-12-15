@@ -1,5 +1,6 @@
 import type { PlanInputs, RemainingResult, StatusInputs } from '../lib/calc'
 import { fmtHours, fmtPct } from '../lib/format'
+import Tip from './Tip'
 import NumField from './NumField'
 import PaceBadge from './PaceBadge'
 import type { FieldErrors } from '../lib/validate'
@@ -15,6 +16,25 @@ interface Props {
 export default function TargetsCard({ plan, status, result, errors, onChange }: Props) {
   const r = result
   const infeasible = r.targetStatus === 'impossible'
+  // Planned PPL + holidays as a share of the hours remaining; the rest of the non-billable share is "other".
+  const leavePct = r.hoursRemaining > 0 ? (status.plannedPplRemaining + status.plannedHolidayRemaining) / r.hoursRemaining : null
+  const sub = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b)
+  const perWeek = (v: number | null) => (v === null ? null : v * plan.hoursPerWeek)
+  /** A share of the schedule shown as % plus hours/week in one cell. */
+  const both = (pct: number | null, cls = '') => (
+    <>
+      <span className={cls}>{fmtPct(pct)}</span> <span className="text-body-secondary small">· {fmtHours(perWeek(pct))} h/wk</span>
+    </>
+  )
+  const split = (label: string, revised: number | null, adjusted: number | null) => (
+    <tr className="text-muted small">
+      <th scope="row" className="ps-4 fw-normal">
+        {label}
+      </th>
+      <td className="text-end">{infeasible ? '—' : both(revised)}</td>
+      <td className="text-end">{both(adjusted)}</td>
+    </tr>
+  )
   const met = r.targetStatus === 'met'
   const headline = infeasible
     ? r.revisedBillablePct === null
@@ -89,31 +109,28 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Revised target billable %</th>
-                <td className="text-end fw-semibold">{fmtPct(r.revisedBillablePct, 2)}</td>
+                <th scope="row">
+                  Revised target billable <Tip text="The What-if column is the billable % you expect to average for the rest of the year. The year-end result below updates live." />
+                </th>
+                <td className="text-end">{infeasible && r.revisedBillablePct === null ? '—' : both(r.revisedBillablePct, 'fw-semibold')}</td>
                 <td>
-                  <NumField label="What-if billable %" unit="pct" max={100} error={errors.adjustedBillablePct} tip="What-if: the billable % you expect to average for the rest of the year. The year-end result below updates live." value={status.adjustedBillablePct} onChange={(v) => onChange({ adjustedBillablePct: v })} />
+                  <div className="d-flex align-items-center justify-content-end gap-2">
+                    <NumField compact label="What-if billable %" unit="pct" max={100} error={errors.adjustedBillablePct} value={status.adjustedBillablePct} onChange={(v) => onChange({ adjustedBillablePct: v })} />
+                    <span className="text-body-secondary small text-nowrap">· {fmtHours(r.adjustedBillableHoursPerWeek)} h/wk</span>
+                  </div>
                 </td>
               </tr>
               <tr>
-                <th scope="row">Revised target billable hours per week</th>
-                <td className="text-end">{infeasible ? '—' : fmtHours(r.revisedBillableHoursPerWeek)}</td>
-                <td className="text-end">{fmtHours(r.adjustedBillableHoursPerWeek)}</td>
+                <th scope="row">Revised target non-billable</th>
+                <td className="text-end">{infeasible ? '—' : both(r.revisedNonBillablePct)}</td>
+                <td className="text-end">{both(r.adjustedNonBillablePct)}</td>
               </tr>
-              <tr>
-                <th scope="row">Revised target non-billable %</th>
-                <td className="text-end">{infeasible ? '—' : fmtPct(r.revisedNonBillablePct, 2)}</td>
-                <td className="text-end">{fmtPct(r.adjustedNonBillablePct, 2)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Revised target non-billable hours per week</th>
-                <td className="text-end">{infeasible ? '—' : fmtHours(r.revisedNonBillableHoursPerWeek)}</td>
-                <td className="text-end">{fmtHours(r.adjustedNonBillableHoursPerWeek)}</td>
-              </tr>
+              {split('PPL + holiday', leavePct, leavePct)}
+              {split('Other non-billable', sub(r.revisedNonBillablePct, leavePct), sub(r.adjustedNonBillablePct, leavePct))}
               <tr className="table-light">
                 <th scope="row">Revised year-end billable %</th>
-                <td className="text-end">{fmtPct(plan.billablePct, 2)}</td>
-                <td className="text-end fw-semibold">{fmtPct(r.yearEndBillablePct, 2)}</td>
+                <td className="text-end">{fmtPct(plan.billablePct)}</td>
+                <td className="text-end fw-semibold">{fmtPct(r.yearEndBillablePct)}</td>
               </tr>
             </tbody>
           </table>

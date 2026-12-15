@@ -1,6 +1,6 @@
 import type { RemainingResult, StatusInputs } from '../lib/calc'
 import { yearTiming } from '../lib/dates'
-import { fmtHours, fmtHours1, fmtPct } from '../lib/format'
+import { fmtHours, fmtPct } from '../lib/format'
 import { remainingHolidays } from '../lib/holidays'
 import type { FieldErrors } from '../lib/validate'
 import RemainingTable from './RemainingTable'
@@ -39,7 +39,7 @@ export default function StatusCard({ status, effective, hoursPerWeek, result, er
               </label>
             </div>
           </div>
-          {result.weeksRemaining !== null && <div className="form-text">{fmtHours1(result.weeksRemaining)} calendar weeks left in the year</div>}
+          {result.weeksRemaining !== null && <div className="form-text">{fmtHours(result.weeksRemaining)} calendar weeks left in the year</div>}
         </div>
 
         <YtdTable status={status} effective={effective} hoursPerWeek={hoursPerWeek} yearElapsed={yearTiming(asOf)?.fractionElapsed ?? null} errors={errors} onChange={onChange} />
@@ -51,15 +51,15 @@ export default function StatusCard({ status, effective, hoursPerWeek, result, er
         <div className="form-text mb-2">
           {result.pplUnusedHours >= 0 ? (
             <>
-              PPL: {fmtHours(result.pplUnusedHours + result.pplUsedYtdHours)} h accrued for the year − {fmtHours1(result.pplUsedYtdHours)} h used YTD ({fmtPct(effective.ytdPplPct)} of {fmtHours(effective.ytdTotalHours)} h) ={' '}
-              <strong>{fmtHours1(result.pplUnusedHours)} h still unused</strong> (excludes any carryover).{' '}
+              PPL: {fmtHours(result.pplUnusedHours + result.pplUsedYtdHours)} h accrued for the year − {fmtHours(result.pplUsedYtdHours)} h used YTD ({fmtPct(effective.ytdPplPct)} of {fmtHours(effective.ytdTotalHours)} h) ={' '}
+              <strong>{fmtHours(result.pplUnusedHours)} h still unused</strong> (excludes any carryover).{' '}
               <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => onChange({ plannedPplRemaining: Math.round(result.pplUnusedHours * 10) / 10 })}>
-                Use {fmtHours1(result.pplUnusedHours)} h
+                Use {fmtHours(result.pplUnusedHours)} h
               </button>
             </>
           ) : (
             <>
-              PPL used YTD ({fmtHours1(result.pplUsedYtdHours)} h) already exceeds the annual accrual by <strong>{fmtHours1(-result.pplUnusedHours)} h</strong> (carryover not included).
+              PPL used YTD ({fmtHours(result.pplUsedYtdHours)} h) already exceeds the annual accrual by <strong>{fmtHours(-result.pplUnusedHours)} h</strong> (carryover not included).
             </>
           )}
         </div>

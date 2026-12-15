@@ -28,7 +28,7 @@ export function Cell({ label, value, scale = 1, source = false, invalid = false,
       aria-label={label}
       className={`form-control form-control-sm text-end ${invalid ? 'is-invalid' : ''} ${source ? 'cell-source' : ''}`}
       title={source ? 'You entered this column; it stays fixed when other values change.' : undefined}
-      value={draftIsCurrent(draft, value, scale) ? draft! : round(value * scale, source ? 4 : 2)}
+      value={draftIsCurrent(draft, value, scale) ? draft! : round(value * scale, source ? 2 : 1)}
       onBlur={() => setDraft(null)}
       onChange={(e) => {
         setDraft(e.target.value)

@@ -16,11 +16,13 @@ interface Props {
   /** Inline validation message; marks the field invalid. */
   error?: string
   disabled?: boolean
+  /** Table-cell layout: no visible label or reserved help line (the label becomes aria-label). */
+  compact?: boolean
 }
 
 const round = (n: number) => String(Math.round(n * 1e6) / 1e6)
 
-export default function NumField({ label, value, onChange, unit = 'none', min = 0, max, step, help, tip, error, disabled }: Props) {
+export default function NumField({ label, value, onChange, unit = 'none', min = 0, max, step, help, tip, error, disabled, compact }: Props) {
   const id = useId()
   const scale = unit === 'pct' ? 100 : 1
   // Text draft exists only while editing, so typing "0." or clearing the box doesn't fight the model.
@@ -30,16 +32,19 @@ export default function NumField({ label, value, onChange, unit = 'none', min = 
 
   const suffix = unit === 'pct' ? '%' : unit === 'h' ? 'h' : unit === 'days' ? 'days' : null
   return (
-    <div className="mb-3 h-100 d-flex flex-column">
-      <label htmlFor={id} className="form-label mb-1 flex-grow-1 d-flex align-items-end">
-        <span>
-        {label}
-        {tip && <Tip text={tip} />}
-        </span>
-      </label>
+    <div className={compact ? '' : 'mb-3 h-100 d-flex flex-column'}>
+      {!compact && (
+        <label htmlFor={id} className="form-label mb-1 flex-grow-1 d-flex align-items-end">
+          <span>
+            {label}
+            {tip && <Tip text={tip} />}
+          </span>
+        </label>
+      )}
       <div className="input-group">
         <input
           id={id}
+          aria-label={compact ? label : undefined}
           type="number"
           inputMode="decimal"
           className={`form-control ${error ? 'is-invalid' : ''}`}
@@ -60,7 +65,7 @@ export default function NumField({ label, value, onChange, unit = 'none', min = 
         {suffix && <span className="input-group-text">{suffix}</span>}
       </div>
       {/* Always reserve the help line so neighbouring fields keep their inputs aligned. */}
-      {error ? (
+      {compact && !error ? null : error ? (
         <div id={`${id}-err`} className="invalid-feedback d-block help-slot">
           {error}
         </div>

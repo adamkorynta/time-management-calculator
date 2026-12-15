@@ -19,7 +19,7 @@ export default function RemainingTable({ status, effective, result, errors, onCh
   const holidayHours = effective.plannedHolidayRemaining
   const share = (hours: number) => (remaining > 0 ? hours / remaining : 0)
   const days = (hours: number) => fmtHours(hours / HOLIDAY_HOURS)
-  const pct = (hours: number) => (share(hours) * 100).toFixed(2)
+  const pct = (hours: number) => (share(hours) * 100).toFixed(1)
   const messages = [errors.plannedPplRemaining, errors.plannedHolidayRemaining].filter((m): m is string => Boolean(m))
 
   return (

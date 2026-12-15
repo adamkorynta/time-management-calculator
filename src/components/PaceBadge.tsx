@@ -1,5 +1,5 @@
 import type { RemainingResult } from '../lib/calc'
-import { fmtHours1 } from '../lib/format'
+import { fmtHours } from '../lib/format'
 
 const STYLE = { ahead: 'text-bg-success', onPace: 'text-bg-primary', atRisk: 'text-bg-warning', behind: 'text-bg-danger' } as const
 const TEXT = { ahead: 'Ahead of pace', onPace: 'On pace', atRisk: 'At risk', behind: 'Behind pace' } as const
@@ -14,7 +14,7 @@ export default function PaceBadge({ result }: { result: RemainingResult }) {
     >
       {TEXT[result.pace]} · {sign}
       {pts.toFixed(1)} pts ({result.paceDeltaHours > 0 ? '+' : ''}
-      {fmtHours1(result.paceDeltaHours)} h)
+      {fmtHours(result.paceDeltaHours)} h)
     </span>
   )
 }

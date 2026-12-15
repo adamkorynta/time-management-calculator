@@ -56,13 +56,13 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
               </td>
               <td>
                 {r.key === 'ppl' ? (
-                  <Cell label="PPL hours per year" value={r.hoursPerYear} invalid={Boolean(errors.pplHoursPerYear)} onCommit={(v) => onChange({ pplHoursPerYear: v })} />
+                  <Cell label="PPL hours per year" value={r.hoursPerYear} source invalid={Boolean(errors.pplHoursPerYear)} onCommit={(v) => onChange({ pplHoursPerYear: v })} />
                 ) : (
                   <Calc label={`${r.label} hours per year`} value={fmtHours(r.hoursPerYear)} />
                 )}
               </td>
               <td>
-                <Calc label={`${r.label} percent`} value={fmtPct(r.pct, 2).replace('%', '')} />
+                <Calc label={`${r.label} percent`} value={fmtPct(r.pct).replace('%', '')} />
               </td>
               <td />
             </tr>
@@ -113,7 +113,7 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
               <td className={part ? 'ps-4' : undefined}>{label}</td>
               <td className="text-end">{fmtHours(s.week)}</td>
               <td className="text-end">{fmtHours(s.year)}</td>
-              <td className="text-end">{fmtPct(s.pct, 2)}</td>
+              <td className="text-end">{fmtPct(s.pct)}</td>
               <td />
             </tr>
           ))}
@@ -121,14 +121,14 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
             <td>Project Billable</td>
             <td className="text-end">{fmtHours(billable.hoursPerWeek)}</td>
             <td className="text-end">{fmtHours(billable.hoursPerYear)}</td>
-            <td className="text-end">{fmtPct(billable.pct, 2)}</td>
+            <td className="text-end">{fmtPct(billable.pct)}</td>
             <td />
           </tr>
           <tr className="fw-bold">
             <td>Total</td>
             <td className="text-end">{fmtHours(result.total.hoursPerWeek)}</td>
             <td className="text-end">{fmtHours(result.total.hoursPerYear)}</td>
-            <td className="text-end">{fmtPct(result.total.pct, 2)}</td>
+            <td className="text-end">{fmtPct(result.total.pct)}</td>
             <td />
           </tr>
         </tfoot>
