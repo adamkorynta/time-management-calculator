@@ -74,7 +74,7 @@ export default function BillableGauge({ actual, target, pace }: Props) {
       </ResponsiveContainer>
       <div className="chart-center chart-center-bottom">
         <div className="chart-center-big">{fmtPct(actual)}</div>
-        <div className="chart-center-small">YTD billable · target {fmtPct(target, 0)}</div>
+        <div className="chart-center-small">target {fmtPct(target, 0)}</div>
       </div>
     </div>
   )

@@ -74,7 +74,7 @@ export default function AllocationDonut({ plan }: { plan: PlanResult }) {
           </ResponsiveContainer>
           <div className="chart-center">
             <div className="chart-center-big">{fmtPct(plan.total.pct, 1)}</div>
-            <div className="chart-center-small">of {fmtHours(plan.hoursPerYear)} h allocated</div>
+            <div className="chart-center-small">of {fmtHours(plan.hoursPerYear)} h</div>
           </div>
         </div>
         {status === 'over' && <div className="badge text-bg-danger mt-1">Over-allocated</div>}

@@ -296,6 +296,63 @@ export function computeRemaining(p: PlanInputs, s: StatusInputs): RemainingResul
   }
 }
 
+export interface WhatIfPoint {
+  adjustedPct: number
+  yearEndPct: number | null
+  /** False once the what-if % would push billable hours past the workable hours (into planned leave). */
+  keepsLeave: boolean
+}
+
+/** What-if curve: year-end billable % for each adjusted billable % from `from` to `to` (0–1). */
+export function computeWhatIfCurve(p: PlanInputs, s: StatusInputs, from = 0.5, to = 1, steps = 50): WhatIfPoint[] {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const adjustedPct = from + ((to - from) * i) / steps
+    const r = computeRemaining(p, { ...s, adjustedBillablePct: adjustedPct })
+    return { adjustedPct, yearEndPct: r.yearEndBillablePct, keepsLeave: r.whatIfLeaveConflictHours <= 0 }
+  })
+}
+
+export interface BurnUpPoint {
+  /** Weeks elapsed since 1 January. */
+  week: number
+  /** YTD billable hours (drawn up to the as-of date). */
+  actual?: number
+  /** Billable hours if the rest of the year is billed at the revised % (lands on the original target). */
+  requiredPace?: number
+  /** Billable hours if the rest of the year is billed at the original %. */
+  originalPace?: number
+}
+
+/**
+ * Burn-up: cumulative billable hours by week of the year. Actual hours run from 1 January to the as-of date;
+ * the projections spread the remaining billable hours evenly over the remaining weeks. Empty when the as-of
+ * date is invalid or the year is over.
+ */
+export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult): BurnUpPoint[] {
+  const timing = yearTiming(s.asOf)
+  if (timing === null || timing.weeksRemaining <= 0) return []
+  const elapsed = timing.weeksElapsed
+  const remaining = timing.weeksRemaining
+  const ytd = r.ytdBillableHours
+  const requiredRemaining = Math.max(r.billableHoursStillNeeded, 0)
+  const originalRemaining = p.billablePct * r.hoursRemaining
+
+  const weeks = new Set<number>([0, elapsed, elapsed + remaining])
+  for (let w = Math.ceil(elapsed); w < elapsed + remaining; w++) weeks.add(w)
+  return [...weeks]
+    .sort((a, b) => a - b)
+    .map((week) => {
+      const point: BurnUpPoint = { week }
+      if (week <= elapsed) point.actual = elapsed > 0 ? (ytd * week) / elapsed : 0
+      if (week >= elapsed) {
+        const share = (week - elapsed) / remaining
+        point.requiredPace = ytd + requiredRemaining * share
+        point.originalPace = ytd + originalRemaining * share
+      }
+      return point
+    })
+}
+
 export interface WeeklyTargets {
   /** Billable hours a normal week (no PPL or holidays) must bill to hit the original % for the full year. */
   fullYearHoursPerWeek: number | null

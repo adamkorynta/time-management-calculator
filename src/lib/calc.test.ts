@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocationStatus, computePlan, computeRemaining, computeWeeklyTargets, DEFAULT_PLAN, DEFAULT_STATUS, paceStatus } from './calc'
+import { allocationStatus, computeBurnUp, computePlan, computeRemaining, computeWeeklyTargets, computeWhatIfCurve, DEFAULT_PLAN, DEFAULT_STATUS, paceStatus } from './calc'
 
 // Expected values are the cached results saved in the original workbook.
 describe('computePlan (workbook defaults)', () => {
@@ -158,5 +158,45 @@ describe('what-if ignores planned PPL/holidays but warns when it conflicts', () 
   it('does not warn within the leave-respecting limit', () => {
     expect(computeRemaining(plan, { ...status, adjustedBillablePct: 0.76 }).whatIfLeaveConflictHours).toBeCloseTo(0, 9)
     expect(computeRemaining(plan, { ...status, adjustedBillablePct: 0.5 }).whatIfLeaveConflictHours).toBe(0)
+  })
+})
+
+describe('computeWhatIfCurve', () => {
+  it('reaches the original % when the what-if equals the revised %', () => {
+    const r = computeRemaining(DEFAULT_PLAN, DEFAULT_STATUS)
+    const at = computeRemaining(DEFAULT_PLAN, { ...DEFAULT_STATUS, adjustedBillablePct: r.revisedBillablePct! })
+    expect(at.yearEndBillablePct).toBeCloseTo(DEFAULT_PLAN.billablePct, 9)
+  })
+
+  it('is monotonic in the adjusted % and flips keepsLeave at the leave-respecting limit', () => {
+    const curve = computeWhatIfCurve(DEFAULT_PLAN, DEFAULT_STATUS)
+    expect(curve).toHaveLength(51)
+    const ends = curve.map((p) => p.yearEndPct!)
+    expect(ends.every((v, i) => i === 0 || v > ends[i - 1])).toBe(true)
+    const max = computeRemaining(DEFAULT_PLAN, DEFAULT_STATUS).whatIfMaxPctKeepingLeave!
+    expect(curve.find((p) => p.adjustedPct > max + 1e-9)!.keepsLeave).toBe(false)
+    expect(curve.find((p) => p.adjustedPct < max - 1e-9)!.keepsLeave).toBe(true)
+  })
+})
+
+describe('computeBurnUp', () => {
+  const r = computeRemaining(DEFAULT_PLAN, DEFAULT_STATUS)
+
+  it('projects the required pace to land on the original annual target', () => {
+    const points = computeBurnUp(DEFAULT_PLAN, DEFAULT_STATUS, r)
+    const last = points[points.length - 1]
+    expect(last.requiredPace).toBeCloseTo(r.originalBillableHours, 6)
+    expect(last.originalPace).toBeCloseTo(r.ytdBillableHours + DEFAULT_PLAN.billablePct * r.hoursRemaining, 6)
+  })
+
+  it('joins actual and projected lines at the as-of week', () => {
+    const points = computeBurnUp(DEFAULT_PLAN, DEFAULT_STATUS, r)
+    const now = points.find((p) => p.actual !== undefined && p.requiredPace !== undefined)!
+    expect(now.actual).toBeCloseTo(r.ytdBillableHours, 6)
+    expect(now.requiredPace).toBeCloseTo(r.ytdBillableHours, 6)
+  })
+
+  it('is empty for an invalid as-of date', () => {
+    expect(computeBurnUp(DEFAULT_PLAN, { ...DEFAULT_STATUS, asOf: 'not-a-date' }, r)).toEqual([])
   })
 })

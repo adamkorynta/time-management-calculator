@@ -136,8 +136,9 @@ summary.card-header {
   color: var(--gei-navy);
 }
 .chart-center-small {
-  font-size: 0.7rem;
-  color: #5d727c;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gei-navy);
 }
 .chart-tooltip {
   background: #fff;

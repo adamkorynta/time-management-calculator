@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import AllocationDonut from './components/AllocationDonut'
 import BillableGauge from './components/BillableGauge'
+import BurnUpChart from './components/BurnUpChart'
 import PaceBadge from './components/PaceBadge'
 import PlanCard from './components/PlanCard'
 import StatusCard from './components/StatusCard'
 import TargetsCard from './components/TargetsCard'
 import WeeklyTargetCard from './components/WeeklyTargetCard'
+import WhatIfChart from './components/WhatIfChart'
 import { computePlan, computeRemaining, computeWeeklyTargets, DEFAULT_PLAN, DEFAULT_STATUS, resolveStatus } from './lib/calc'
 import type { PlanInputs, StatusInputs } from './lib/calc'
 import { PPL_TABLE } from './lib/pplTable'
@@ -116,6 +118,9 @@ export default function App() {
         </div>
 
         <div className="row g-4 mb-4 avoid-break">
+          <div className="col-lg-4">
+            <WeeklyTargetCard plan={plan} targets={weeklyTargets} />
+          </div>
           <div className="col-lg-5">
             <div className="card h-100">
               <div className="card-header fw-semibold">Annual time allocation</div>
@@ -136,13 +141,31 @@ export default function App() {
               </div>
             </div>
           </div>
-          <div className="col-lg-4">
-            <WeeklyTargetCard plan={plan} targets={weeklyTargets} />
-          </div>
         </div>
 
         <div className="mb-4 avoid-break">
           <TargetsCard plan={plan} status={effective} result={remaining} errors={errors} onChange={(p) => setStatus((s) => ({ ...s, ...p }))} />
+        </div>
+
+        <div className="row g-4 mb-4 avoid-break">
+          <div className="col-lg-6">
+            <div className="card h-100">
+              <div className="card-header fw-semibold">What-if: year-end billable %</div>
+              <div className="card-body">
+                <WhatIfChart plan={plan} status={effective} result={remaining} />
+                <div className="small text-body-secondary mt-2">Dot = current what-if. Red = the what-if would need planned leave hours.</div>
+              </div>
+            </div>
+          </div>
+          <div className="col-lg-6">
+            <div className="card h-100">
+              <div className="card-header fw-semibold">Burn-up: cumulative billable hours</div>
+              <div className="card-body">
+                <BurnUpChart plan={plan} status={effective} result={remaining} />
+                <div className="small text-body-secondary mt-2">Remaining hours are spread evenly over the remaining weeks.</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <details className="card no-print">
