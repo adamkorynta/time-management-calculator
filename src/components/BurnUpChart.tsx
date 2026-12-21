@@ -8,18 +8,18 @@ interface Props {
   result: RemainingResult
 }
 
-const COLORS = { actual: '#003e53', required: '#007390', original: '#8fa6ae', target: '#ecb83c', axis: '#003e53' } as const
+const COLORS = { actual: '#003e53', required: '#007390', original: '#8fa6ae', whatIf: '#2e7d32', target: '#ecb83c', axis: '#003e53' } as const
 const TICK = { fontSize: 12, fontWeight: 600, fill: COLORS.axis } as const
 const MONTH_TICKS = [0, 13, 26, 39, 52]
 
 /** Month name for a week offset from 1 January (a week is 7 days; the year is irrelevant to the name). */
 const monthLabel = (week: number) => new Date(2000, 0, 1 + Math.round(week * 7)).toLocaleString('en-US', { month: 'short' })
 
-/** Cumulative billable hours through the year: actual YTD, then projected at the required and original billable %. */
+/** Cumulative billable hours through the year: actual YTD, then projected at the revised, original, and what-if billable %. */
 export default function BurnUpChart({ plan, status, result }: Props) {
   const points = computeBurnUp(plan, status, result)
   const target = result.originalBillableHours
-  const yMax = Math.max(target, ...points.map((p) => Math.max(p.requiredPace ?? 0, p.originalPace ?? 0)))
+  const yMax = Math.max(target, ...points.map((p) => Math.max(p.requiredPace ?? 0, p.originalPace ?? 0, p.whatIfPace ?? 0)))
   const hoursFmt = (v: unknown) => fmtHours(typeof v === 'number' ? v : null)
 
   if (points.length === 0) {
@@ -38,6 +38,7 @@ export default function BurnUpChart({ plan, status, result }: Props) {
         <Line dataKey="actual" name="YTD billable (actual)" stroke={COLORS.actual} strokeWidth={3} dot={false} isAnimationActive={false} />
         <Line dataKey="requiredPace" name="Projected at revised %" stroke={COLORS.required} strokeWidth={3} dot={false} isAnimationActive={false} />
         <Line dataKey="originalPace" name="Projected at original %" stroke={COLORS.original} strokeWidth={3} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+        <Line dataKey="whatIfPace" name="Projected at what-if %" stroke={COLORS.whatIf} strokeWidth={3} strokeDasharray="2 3" dot={false} isAnimationActive={false} />
       </ComposedChart>
     </ResponsiveContainer>
   )

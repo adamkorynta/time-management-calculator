@@ -189,6 +189,12 @@ describe('computeBurnUp', () => {
     expect(last.originalPace).toBeCloseTo(r.ytdBillableHours + DEFAULT_PLAN.billablePct * r.hoursRemaining, 6)
   })
 
+  it('projects the what-if pace at the adjusted % over the remaining hours', () => {
+    const points = computeBurnUp(DEFAULT_PLAN, DEFAULT_STATUS, r)
+    const last = points[points.length - 1]
+    expect(last.whatIfPace).toBeCloseTo(r.ytdBillableHours + DEFAULT_STATUS.adjustedBillablePct * r.hoursRemaining, 6)
+  })
+
   it('joins actual and projected lines at the as-of week', () => {
     const points = computeBurnUp(DEFAULT_PLAN, DEFAULT_STATUS, r)
     const now = points.find((p) => p.actual !== undefined && p.requiredPace !== undefined)!

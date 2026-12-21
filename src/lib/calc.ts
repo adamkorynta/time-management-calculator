@@ -321,6 +321,8 @@ export interface BurnUpPoint {
   requiredPace?: number
   /** Billable hours if the rest of the year is billed at the original %. */
   originalPace?: number
+  /** Billable hours if the rest of the year is billed at the current what-if (adjusted) %. */
+  whatIfPace?: number
 }
 
 /**
@@ -336,6 +338,7 @@ export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult
   const ytd = r.ytdBillableHours
   const requiredRemaining = Math.max(r.billableHoursStillNeeded, 0)
   const originalRemaining = p.billablePct * r.hoursRemaining
+  const whatIfRemaining = s.adjustedBillablePct * r.hoursRemaining
 
   const weeks = new Set<number>([0, elapsed, elapsed + remaining])
   for (let w = Math.ceil(elapsed); w < elapsed + remaining; w++) weeks.add(w)
@@ -348,6 +351,7 @@ export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult
         const share = (week - elapsed) / remaining
         point.requiredPace = ytd + requiredRemaining * share
         point.originalPace = ytd + originalRemaining * share
+        point.whatIfPace = ytd + whatIfRemaining * share
       }
       return point
     })
