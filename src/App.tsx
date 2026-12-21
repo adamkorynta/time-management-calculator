@@ -116,7 +116,7 @@ export default function App() {
         </div>
 
         <div className="row g-4 mb-4 avoid-break">
-          <div className="col-lg-4">
+          <div className="col-lg-5">
             <div className="card h-100">
               <div className="card-header fw-semibold">Annual time allocation</div>
               <div className="card-body">
@@ -124,7 +124,7 @@ export default function App() {
               </div>
             </div>
           </div>
-          <div className="col-lg-4">
+          <div className="col-lg-3">
             <div className="card h-100">
               <div className="card-header fw-semibold">YTD billable vs. target</div>
               <div className="card-body text-center">

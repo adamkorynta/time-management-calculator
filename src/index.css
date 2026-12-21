@@ -105,27 +105,54 @@ summary.card-header {
   color: var(--gei-teal);
   font-size: 0.85em;
 }
-.donut {
-  max-width: 220px;
-  width: 100%;
+.chart-frame {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
 }
-.gauge {
-  max-width: 320px;
-  width: 100%;
+.gauge-frame {
+  position: relative;
+  max-width: 260px;
+  margin: 0 auto;
 }
-.donut-big {
+.chart-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.chart-center-bottom {
+  justify-content: flex-end;
+  padding-bottom: 0.25rem;
+}
+.chart-center-big {
   font-family: 'Fjalla One', 'Source Sans 3', sans-serif;
   font-size: 22px;
-  fill: var(--gei-navy);
+  line-height: 1.1;
+  color: var(--gei-navy);
 }
-.donut-small {
-  font-size: 9px;
-  fill: #5d727c;
+.chart-center-small {
+  font-size: 0.7rem;
+  color: #5d727c;
 }
-.gauge-tick {
-  font-size: 9px;
+.chart-tooltip {
+  background: #fff;
+  border: 1px solid #d5dde0;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+}
+.legend-item {
+  cursor: default;
+  transition: font-weight 0.1s;
+}
+.legend-item.is-active {
   font-weight: 600;
-  fill: #8a6a0f;
 }
 .swatch {
   display: inline-block;
