@@ -150,10 +150,10 @@ export default function App() {
         <div className="row g-4 mb-4 avoid-break">
           <div className="col-lg-6">
             <div className="card h-100">
-              <div className="card-header fw-semibold">What-if: year-end billable %</div>
+              <div className="card-header fw-semibold">Remaining-year billable share → year-end billable %</div>
               <div className="card-body">
                 <WhatIfChart plan={plan} status={effective} result={remaining} />
-                <div className="small text-body-secondary mt-2">Dot = current what-if. Red = the what-if would need planned leave hours.</div>
+                <div className="small text-body-secondary mt-2">Dot = current scenario. Red = the share is above the room left after planned leave.</div>
               </div>
             </div>
           </div>

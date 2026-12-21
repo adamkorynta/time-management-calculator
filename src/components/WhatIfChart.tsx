@@ -29,16 +29,16 @@ export default function WhatIfChart({ plan, status, result }: Props) {
     <ResponsiveContainer width="100%" height={260}>
       <ComposedChart data={data} margin={{ top: 16, right: 24, bottom: 8, left: 8 }}>
         <CartesianGrid stroke="#e3ded3" strokeDasharray="3 3" />
-        <XAxis dataKey="adjusted" type="number" domain={[MIN_PCT, MAX_PCT]} tickFormatter={(v) => fmtPct(Number(v))} tick={TICK} label={{ value: 'Adjusted billable % (what-if)', position: 'insideBottom', offset: -2, ...TICK }} height={44} />
+        <XAxis dataKey="adjusted" type="number" domain={[MIN_PCT, MAX_PCT]} tickFormatter={(v) => fmtPct(Number(v))} tick={TICK} label={{ value: 'Billable % of remaining hours', position: 'insideBottom', offset: -2, ...TICK }} height={44} />
         <YAxis domain={['auto', 'auto']} tickFormatter={(v) => fmtPct(Number(v))} tick={TICK} width={56} />
         <Tooltip
           formatter={(v, name) => [fmtPct(typeof v === 'number' ? v : null), name]}
-          labelFormatter={(v) => `What-if ${fmtPct(Number(v))}`}
+          labelFormatter={(v) => `Remaining-year billable ${fmtPct(Number(v))}`}
         />
         <ReferenceLine y={plan.billablePct} stroke={COLORS.target} strokeWidth={2} strokeDasharray="6 4" label={{ value: `Original ${fmtPct(plan.billablePct)}`, position: 'insideTopLeft', ...TICK }} />
         {maxKeeping !== null && <ReferenceLine x={maxKeeping} stroke="#6c757d" strokeDasharray="2 4" label={{ value: 'Leave limit', position: 'insideTopRight', ...TICK }} />}
-        <Line dataKey="keeps" name="Year-end % (keeps leave)" stroke={COLORS.keeps} strokeWidth={3} dot={false} isAnimationActive={false} />
-        <Line dataKey="cuts" name="Year-end % (cuts into leave)" stroke={COLORS.cuts} strokeWidth={3} dot={false} isAnimationActive={false} />
+        <Line dataKey="keeps" name="Year-end % (within leave room)" stroke={COLORS.keeps} strokeWidth={3} dot={false} isAnimationActive={false} />
+        <Line dataKey="cuts" name="Year-end % (above leave room)" stroke={COLORS.cuts} strokeWidth={3} dot={false} isAnimationActive={false} />
         {current !== null && <ReferenceDot x={status.adjustedBillablePct} y={current} r={6} fill={COLORS.current} stroke="#fff" strokeWidth={2} />}
       </ComposedChart>
     </ResponsiveContainer>
