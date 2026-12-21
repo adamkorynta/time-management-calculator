@@ -2,7 +2,7 @@
 
 Ordered by value ÷ effort. Charting suggestion: [Recharts](https://recharts.org) (React-native, small) or Chart.js; keep GEI palette from `docs/reference/theme.md`.
 
-> **Implemented:** #1 (allocation donut), #3 (billable gauge; both interactive via Recharts, with hover tooltips and legend-linked highlighting), #4 (what-if curve; uses the existing adjusted-% input rather than a slider), #6 (burn-up, with a what-if projection line; assumes remaining hours spread evenly across remaining weeks, ignoring planned PPL/holidays), #10 (auto as-of date, weeks remaining, pace badge),
+> **Implemented:** #1 (allocation donut), #3 (billable gauge; both interactive via Recharts, with hover tooltips and legend-linked highlighting), #4 (what-if curve; uses the existing adjusted-% input rather than a slider), #6 (burn-up, with a what-if projection line and a range brush; assumes remaining hours spread evenly across remaining weeks, ignoring planned PPL/holidays), #10 (auto as-of date, weeks remaining, pace badge),
 > #13 (share link, print/PDF, generated .xlsx), #14 (inline validation, tooltips, "target not achievable").
 > Also done: editable non-billable table (any column, add/remove rows, billable separated); summary donut shows PPL+Holiday / Billable / Business Development / Other overhead.
 > Pace bands: within 5 points of target = on pace, 5–10 under = at risk, >10 under = behind.

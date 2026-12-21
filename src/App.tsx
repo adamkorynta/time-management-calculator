@@ -153,7 +153,7 @@ export default function App() {
               <div className="card-header fw-semibold">Remaining-year billable share → year-end billable %</div>
               <div className="card-body">
                 <WhatIfChart plan={plan} status={effective} result={remaining} />
-                <div className="small text-body-secondary mt-2">Dot = current scenario. Red = the share is above the room left after planned leave.</div>
+                <div className="small text-body-secondary mt-2">Dot = what-if scenario. Red = the share is above the room left after planned leave.</div>
               </div>
             </div>
           </div>

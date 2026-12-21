@@ -1,4 +1,4 @@
-import { CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Brush, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { computeBurnUp, type PlanInputs, type RemainingResult, type StatusInputs } from '../lib/calc'
 import { fmtHours } from '../lib/format'
 
@@ -39,6 +39,7 @@ export default function BurnUpChart({ plan, status, result }: Props) {
         <Line dataKey="requiredPace" name="Projected at revised %" stroke={COLORS.required} strokeWidth={3} dot={false} isAnimationActive={false} />
         <Line dataKey="originalPace" name="Projected at original %" stroke={COLORS.original} strokeWidth={3} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
         <Line dataKey="whatIfPace" name="Projected at what-if %" stroke={COLORS.whatIf} strokeWidth={3} strokeDasharray="2 3" dot={false} isAnimationActive={false} />
+        <Brush dataKey="week" height={24} stroke={COLORS.actual} tickFormatter={monthLabel} travellerWidth={8} />
       </ComposedChart>
     </ResponsiveContainer>
   )
