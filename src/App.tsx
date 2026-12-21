@@ -5,7 +5,8 @@ import PaceBadge from './components/PaceBadge'
 import PlanCard from './components/PlanCard'
 import StatusCard from './components/StatusCard'
 import TargetsCard from './components/TargetsCard'
-import { computePlan, computeRemaining, DEFAULT_PLAN, DEFAULT_STATUS, resolveStatus } from './lib/calc'
+import WeeklyTargetCard from './components/WeeklyTargetCard'
+import { computePlan, computeRemaining, computeWeeklyTargets, DEFAULT_PLAN, DEFAULT_STATUS, resolveStatus } from './lib/calc'
 import type { PlanInputs, StatusInputs } from './lib/calc'
 import { PPL_TABLE } from './lib/pplTable'
 import { decodeShare, shareUrl } from './lib/share'
@@ -28,6 +29,7 @@ export default function App() {
   const asOf = effective.asOf
   const planResult = useMemo(() => computePlan(plan), [plan])
   const remaining = useMemo(() => computeRemaining(plan, effective), [plan, effective])
+  const weeklyTargets = useMemo(() => computeWeeklyTargets(plan), [plan])
   const errors = useMemo(() => validateInputs(plan, effective), [plan, effective])
 
   const flash = (msg: string) => {
@@ -114,7 +116,7 @@ export default function App() {
         </div>
 
         <div className="row g-4 mb-4 avoid-break">
-          <div className="col-lg-7">
+          <div className="col-lg-4">
             <div className="card h-100">
               <div className="card-header fw-semibold">Annual time allocation</div>
               <div className="card-body">
@@ -122,7 +124,7 @@ export default function App() {
               </div>
             </div>
           </div>
-          <div className="col-lg-5">
+          <div className="col-lg-4">
             <div className="card h-100">
               <div className="card-header fw-semibold">YTD billable vs. target</div>
               <div className="card-body text-center">
@@ -133,6 +135,9 @@ export default function App() {
                 <div className="small text-body-secondary mt-2">Gold tick = original target ({(plan.billablePct * 100).toFixed(0)}%)</div>
               </div>
             </div>
+          </div>
+          <div className="col-lg-4">
+            <WeeklyTargetCard plan={plan} targets={weeklyTargets} />
           </div>
         </div>
 

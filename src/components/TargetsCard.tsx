@@ -26,23 +26,30 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
       <span className={cls}>{fmtPct(pct)}</span> <span className="text-body-secondary small">· {fmtHours(perWeek(pct))} h/wk</span>
     </>
   )
+  /** Non-billable shares can't be negative; a negative one means the target can't be met with the planned leave. */
+  const shown = (pct: number | null) =>
+    pct !== null && pct < -1e-9 ? <span className="text-danger small fw-semibold">not achievable</span> : both(pct)
   const split = (label: string, revised: number | null, adjusted: number | null) => (
     <tr className="text-muted small">
       <th scope="row" className="ps-4 fw-normal">
         {label}
       </th>
-      <td className="text-end">{infeasible ? '—' : both(revised)}</td>
-      <td className="text-end">{both(adjusted)}</td>
+      <td className="text-end">{infeasible ? '—' : shown(revised)}</td>
+      <td className="text-end">{shown(adjusted)}</td>
     </tr>
   )
   const met = r.targetStatus === 'met'
+  // Planned leave takes more of the year than the non-billable share allows, so no non-billable share can be left over.
+  const leaveBlocked = !infeasible && r.leaveConflict
   const headline = infeasible
     ? r.revisedBillablePct === null
       ? 'Not achievable'
       : `${fmtPct(r.revisedBillablePct)} — not achievable`
-    : met
-      ? 'Target already met'
-      : fmtPct(r.revisedBillablePct)
+    : leaveBlocked
+      ? `${fmtPct(r.revisedBillablePct)} — not achievable with planned leave`
+      : met
+        ? 'Target already met'
+        : fmtPct(r.revisedBillablePct)
 
   return (
     <div className="card">
@@ -88,9 +95,9 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
             </div>
           </div>
           <div className="col-6 col-md-3">
-            <div className={`border rounded p-2 h-100 ${infeasible ? 'border-danger border-2' : 'border-primary'}`}>
+            <div className={`border rounded p-2 h-100 ${infeasible || leaveBlocked ? 'border-danger border-2' : 'border-primary'}`}>
               <div className="text-body-secondary small">Revised target billable %</div>
-              <div className={`${infeasible || met ? 'fs-5' : 'fs-4'} fw-bold ${infeasible ? 'text-danger' : 'text-primary'}`}>{headline}</div>
+              <div className={`${infeasible || leaveBlocked || met ? 'fs-5' : 'fs-4'} fw-bold ${infeasible || leaveBlocked ? 'text-danger' : 'text-primary'}`}>{headline}</div>
               <div className="small text-body-secondary">{infeasible || met ? '' : `${fmtHours(r.revisedBillableHoursPerWeek)} h/week`}&nbsp;</div>
             </div>
           </div>
@@ -122,8 +129,8 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
               </tr>
               <tr>
                 <th scope="row">Revised target non-billable</th>
-                <td className="text-end">{infeasible ? '—' : both(r.revisedNonBillablePct)}</td>
-                <td className="text-end">{both(r.adjustedNonBillablePct)}</td>
+                <td className="text-end">{infeasible ? '—' : shown(r.revisedNonBillablePct)}</td>
+                <td className="text-end">{shown(r.adjustedNonBillablePct)}</td>
               </tr>
               {split('PPL + holiday', leavePct, leavePct)}
               {split('Other non-billable', sub(r.revisedNonBillablePct, leavePct), sub(r.adjustedNonBillablePct, leavePct))}
@@ -135,6 +142,13 @@ export default function TargetsCard({ plan, status, result, errors, onChange }: 
             </tbody>
           </table>
         </div>
+        {leaveBlocked && (
+          <div className="alert alert-danger" role="alert">
+            <strong>Not achievable with your planned time off.</strong> You need {fmtHours(r.billableHoursStillNeeded)} billable hours, but only{' '}
+            {fmtHours(r.workableHoursRemaining)} hours remain after planned PPL ({fmtHours(status.plannedPplRemaining)} h) and holidays ({fmtHours(status.plannedHolidayRemaining)} h).
+            Reduce the planned leave or lower the original target.
+          </div>
+        )}
         {r.whatIfLeaveConflictHours > 0.005 && (
           <div className="alert alert-warning py-2" role="status">
             <strong>What-if exceeds your planned time off.</strong> At {fmtPct(status.adjustedBillablePct, 1)} you would bill {fmtHours(status.adjustedBillablePct * r.hoursRemaining)} of the {fmtHours(r.hoursRemaining)} hours remaining, which is{' '}

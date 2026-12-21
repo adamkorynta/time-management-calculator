@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocationStatus, computePlan, computeRemaining, DEFAULT_PLAN, DEFAULT_STATUS, paceStatus } from './calc'
+import { allocationStatus, computePlan, computeRemaining, computeWeeklyTargets, DEFAULT_PLAN, DEFAULT_STATUS, paceStatus } from './calc'
 
 // Expected values are the cached results saved in the original workbook.
 describe('computePlan (workbook defaults)', () => {
@@ -75,6 +75,18 @@ describe('allocationStatus', () => {
   })
 })
 
+describe('computeWeeklyTargets', () => {
+  // 75% of 40 h × 52 = 1560 billable h; workable = 2080 − 220 PPL − 56 holidays = 1804 h.
+  const plan = { ...DEFAULT_PLAN, billablePct: 0.75, pplHoursPerYear: 220 }
+
+  it('spreads the same billable hours over the weeks worked (PPL and holidays excluded)', () => {
+    const w = computeWeeklyTargets(plan)
+    expect(w.fullYearPct).toBeCloseTo(1560 / 1804, 12)
+    expect(w.fullYearHoursPerWeek).toBeCloseTo((1560 / 1804) * 40, 9)
+    expect(w.averageHoursPerWeek).toBeCloseTo(30, 12)
+  })
+})
+
 describe('pace and achievability', () => {
   it('flags behind pace and an infeasible target', () => {
     // User's real YTD: 1,680 h at 71.1% vs 75% goal, 16 holiday hours left.
@@ -95,6 +107,15 @@ describe('pace and achievability', () => {
     const r = computeRemaining(DEFAULT_PLAN, { ...DEFAULT_STATUS, ytdTotalHours: 2000, ytdBillablePct: 0.9 })
     expect(r.targetStatus).toBe('met')
     expect(r.pace).toBe('ahead')
+  })
+  it('flags leave conflict when billable hours needed exceed hours left after planned leave', () => {
+    // 400 h remain, 150 h of leave planned, so 250 workable hours; 300 billable hours still needed.
+    const base = { ...DEFAULT_STATUS, ytdTotalHours: 1680, ytdBillablePct: 0.711, plannedPplRemaining: 0, plannedHolidayRemaining: 150 }
+    const plan = { ...DEFAULT_PLAN, billablePct: 0.75 }
+    const conflict = computeRemaining(plan, base)
+    expect(conflict.leaveConflict).toBe(true)
+    expect(conflict.revisedNonBillablePct! - 150 / 400).toBeLessThan(0)
+    expect(computeRemaining(plan, { ...base, plannedHolidayRemaining: 16 }).leaveConflict).toBe(false)
   })
 })
 

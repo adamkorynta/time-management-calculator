@@ -175,6 +175,11 @@ export interface RemainingResult {
   revisedBillableHoursPerWeek: number | null // B37
   revisedNonBillablePct: number | null // B38
   revisedNonBillableHoursPerWeek: number | null // B39
+  /**
+   * True when the billable hours still needed exceed the hours left after planned PPL and holidays, so
+   * "other non-billable" would have to go negative. Not achievable once that leave is taken.
+   */
+  leaveConflict: boolean
   adjustedBillableHoursPerWeek: number // C37
   adjustedNonBillablePct: number // C38
   adjustedNonBillableHoursPerWeek: number // C39
@@ -271,6 +276,7 @@ export function computeRemaining(p: PlanInputs, s: StatusInputs): RemainingResul
     revisedBillableHoursPerWeek: perWeek(revised),
     revisedNonBillablePct: nonBillable,
     revisedNonBillableHoursPerWeek: perWeek(nonBillable),
+    leaveConflict: billableHoursStillNeeded > 0 && billableHoursStillNeeded > workable,
     adjustedBillableHoursPerWeek: s.adjustedBillablePct * p.hoursPerWeek,
     adjustedNonBillablePct: 1 - s.adjustedBillablePct,
     adjustedNonBillableHoursPerWeek: (1 - s.adjustedBillablePct) * p.hoursPerWeek,
@@ -287,6 +293,30 @@ export function computeRemaining(p: PlanInputs, s: StatusInputs): RemainingResul
     ytdBreakdownPct: s.ytdPplPct + s.ytdAdminPct + s.ytdBdPct,
     pplUsedYtdHours: s.ytdPplPct * s.ytdTotalHours,
     pplUnusedHours: p.pplHoursPerYear - s.ytdPplPct * s.ytdTotalHours,
+  }
+}
+
+export interface WeeklyTargets {
+  /** Billable hours a normal week (no PPL or holidays) must bill to hit the original % for the full year. */
+  fullYearHoursPerWeek: number | null
+  fullYearPct: number | null
+  /** The original % spread evenly over every week, time off included. */
+  averageHoursPerWeek: number
+}
+
+/**
+ * Weekly billable targets with time off excluded. The billable % is a share of all annual hours, so the same
+ * billable hours have to come from the weeks you actually work: annual hours minus PPL and holidays.
+ */
+export function computeWeeklyTargets(p: PlanInputs): WeeklyTargets {
+  const g3 = p.hoursPerWeek * WEEKS_PER_YEAR
+  const workableYear = g3 - p.pplHoursPerYear - HOLIDAY_HOURS_PER_YEAR
+  const fullYearPct = workableYear > 0 ? div(p.billablePct * g3, workableYear) : null
+
+  return {
+    fullYearHoursPerWeek: fullYearPct === null ? null : fullYearPct * p.hoursPerWeek,
+    fullYearPct,
+    averageHoursPerWeek: p.billablePct * p.hoursPerWeek,
   }
 }
 
