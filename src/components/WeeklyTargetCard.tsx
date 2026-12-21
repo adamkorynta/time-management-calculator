@@ -21,7 +21,7 @@ export default function WeeklyTargetCard({ plan, targets }: Props) {
 
   return (
     <div className="card h-100">
-      <div className="card-header fw-semibold">Adjusted weekly billable target</div>
+      <div className="card-header fw-semibold">Typical Weekly Billable Target</div>
       <div className="card-body">
         {fullYearHoursPerWeek === null ? (
           <div className="fs-3 fw-semibold text-body-secondary">—</div>

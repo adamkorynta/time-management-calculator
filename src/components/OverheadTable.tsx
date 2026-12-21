@@ -15,7 +15,8 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
   const byKey = Object.fromEntries(result.rows.map((r) => [r.key, r]))
   const fixed = result.rows.filter((r) => r.group === 'fixed')
   const billable = byKey.billable
-  const other = result.rows.filter((r) => r.group !== 'billable' && r.group !== 'fixed')
+  const flex = byKey.flex
+  const other = result.rows.filter((r) => r.group === 'overhead')
   const sum = (rows: typeof fixed) => ({
     week: rows.reduce((t, r) => t + r.hoursPerWeek, 0),
     year: rows.reduce((t, r) => t + r.hoursPerYear, 0),
@@ -23,7 +24,7 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
   })
   const fixedSum = sum(fixed)
   const otherSum = sum(other)
-  const nb = sum([...fixed, ...other])
+  const nb = sum([...fixed, ...other, flex])
   const subtotals = [
     { label: 'Non-billable subtotal', s: nb, part: false },
     { label: 'PPL + holiday', s: fixedSum, part: true },
@@ -99,6 +100,21 @@ export default function OverheadTable({ plan, result, errors, onChange }: Props)
               </tr>
             )
           })}
+          <tr key={flex.key}>
+            <td>
+              <RowLabel text={flex.label} hint="Calculated: whatever the schedule has left after the rows above. Turns red when you are over-allocated." />
+            </td>
+            <td>
+              <Calc label={`${flex.label} hours per week`} value={fmtHours(flex.hoursPerWeek)} danger={flex.hoursPerYear < 0} />
+            </td>
+            <td>
+              <Calc label={`${flex.label} hours per year`} value={fmtHours(flex.hoursPerYear)} danger={flex.hoursPerYear < 0} />
+            </td>
+            <td>
+              <Calc label={`${flex.label} percent`} value={fmtPct(flex.pct).replace('%', '')} danger={flex.hoursPerYear < 0} />
+            </td>
+            <td />
+          </tr>
         </tbody>
         <tfoot>
           <tr>

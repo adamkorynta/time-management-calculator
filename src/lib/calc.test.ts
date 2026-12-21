@@ -8,9 +8,9 @@ describe('computePlan (workbook defaults)', () => {
 
   it('matches annual hours and totals', () => {
     expect(r.hoursPerYear).toBe(2080)
-    expect(r.total.hoursPerYear).toBeCloseTo(2075.2, 6)
-    expect(r.total.hoursPerWeek).toBeCloseTo(39.907692307692308, 9)
-    expect(r.total.pct).toBeCloseTo(0.99769230769230777, 12)
+    expect(r.total.hoursPerYear).toBeCloseTo(2080, 6)
+    expect(r.total.hoursPerWeek).toBeCloseTo(40, 9)
+    expect(r.total.pct).toBeCloseTo(1, 12)
   })
 
   it('matches individual rows', () => {

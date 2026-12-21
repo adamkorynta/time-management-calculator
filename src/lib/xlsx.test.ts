@@ -11,14 +11,15 @@ describe('buildXlsx', () => {
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     const sheet = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
     const L = sheetLayout(DEFAULT_PLAN.overhead.length)
-    expect(L.total).toBe(12)
-    expect(sheet).toContain('<f>(B28-B22)/B26</f>') // revised billable %, rows shifted by the 2 added overhead rows
-    expect(sheet).toContain('<f>1-B21</f>')
+    expect(L.total).toBe(13)
+    expect(sheet).toContain('<f>(B29-B23)/B27</f>') // revised billable %, rows shifted by the 2 added overhead rows + flex row
+    expect(sheet).toContain('<f>1-B22</f>')
     expect(sheet).toContain('<c r="G2" s="5"><v>40</v></c>')
     expect(sheet).toContain(`<c r="B${L.asOf}" s="6"><v>46090</v></c>`)
     expect(sheet).toContain('<c r="B6" s="5"><v>1</v></c>') // meetings entered as hours/week
     expect(sheet).toContain('<c r="D8" s="4"><v>0.03</v></c>') // prof dev entered as %
-    expect(sheet).toContain('<f>SUM(D3:D11)</f>')
+    expect(sheet).toContain('<f>SUM(D3:D12)</f>')
+    expect(sheet).toContain('<f>$G$3-SUM(C3:C11)</f>') // flexible overhead row
     const wb = await zip.file('xl/workbook.xml')!.async('string')
     expect(wb).toContain('fullCalcOnLoad="1"')
     if (process.env.XLSX_OUT) {

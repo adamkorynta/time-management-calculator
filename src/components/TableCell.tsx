@@ -39,9 +39,9 @@ export function Cell({ label, value, scale = 1, source = false, invalid = false,
   )
 }
 
-/** Read-only value shown in the same input shape (gray = calculated). */
-export function Calc({ label, value, invalid = false }: { label: string; value: string; invalid?: boolean }) {
-  return <input className={`form-control form-control-sm text-end ${invalid ? 'is-invalid' : ''}`} aria-label={label} value={value} disabled readOnly />
+/** Read-only value shown in the same input shape (gray = calculated; danger = red, e.g. over-allocation). */
+export function Calc({ label, value, invalid = false, danger = false }: { label: string; value: string; invalid?: boolean; danger?: boolean }) {
+  return <input className={`form-control form-control-sm text-end ${invalid ? 'is-invalid' : ''} ${danger ? 'text-danger fw-semibold' : ''}`} aria-label={label} value={value} disabled readOnly />
 }
 
 /** Read-only row name in the same input shape. */

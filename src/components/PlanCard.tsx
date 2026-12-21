@@ -19,7 +19,7 @@ export default function PlanCard({ plan, result, errors, tierIdx, onTierChange, 
   const suggested = pplForTier(PPL_TABLE[tierIdx] ?? PPL_TABLE[0], plan.hoursPerWeek)
   const status = allocationStatus(result)
   const annual = result.hoursPerYear
-  const otherYear = result.rows.filter((r) => r.group !== 'billable' && r.group !== 'fixed').reduce((t, r) => t + r.hoursPerYear, 0)
+  const otherYear = result.rows.filter((r) => r.group === 'overhead').reduce((t, r) => t + r.hoursPerYear, 0)
   const billable = result.rows.find((r) => r.key === 'billable')!
 
   return (
@@ -65,11 +65,13 @@ export default function PlanCard({ plan, result, errors, tierIdx, onTierChange, 
           <div className="text-success small" role="status">
             ✓ Fully allocated (within ±0.5% of {fmtHours(annual)} h).
           </div>
+        ) : status === 'over' ? (
+          <div className="alert alert-danger py-2 mb-0" role="status">
+            {`Over-allocated by ${fmtHours(-result.unallocatedHours)} hours/year (${fmtHours(-result.unallocatedHours / 52)} h/week). Reduce other non-billable from ${fmtHours(otherYear)} to ${fmtHours(Math.max(0, otherYear + result.unallocatedHours))} hours/year to fit.`}
+          </div>
         ) : (
-          <div className={`alert ${status === 'over' ? 'alert-danger' : 'alert-warning'} py-2 mb-0`} role="status">
-            {status === 'over'
-              ? `Over-allocated by ${fmtHours(-result.unallocatedHours)} hours/year (${fmtHours(-result.unallocatedHours / 52)} h/week). Reduce other non-billable from ${fmtHours(otherYear)} to ${fmtHours(Math.max(0, otherYear + result.unallocatedHours))} hours/year to fit.`
-              : `${fmtHours(result.unallocatedHours)} hours/year (${fmtHours(result.unallocatedHours / 52)} h/week) are not allocated. Other non-billable could grow to ${fmtHours(otherYear + result.unallocatedHours)} hours/year.`}
+          <div className="text-muted small" role="status">
+            {`Flexible overhead has ${fmtHours(result.unallocatedHours)} hours/year (${fmtHours(result.unallocatedHours / 52)} h/week) left to allocate.`}
           </div>
         )}
       </div>

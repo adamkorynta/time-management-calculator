@@ -40,7 +40,7 @@ describe('overhead rows', () => {
       'Administration - Computer',
       'General Administration',
     ])
-    expect(computePlan(DEFAULT_PLAN).total.hoursPerYear).toBeCloseTo(2075.2, 6)
+    expect(computePlan(DEFAULT_PLAN).total.hoursPerYear).toBeCloseTo(2080, 6)
   })
 })
 

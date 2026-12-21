@@ -10,7 +10,7 @@ const GROUPS = [
   { key: 'billable', label: 'Billable', color: '#007390' },
   { key: 'bd', label: 'Business Development', color: '#b0122a' },
   { key: 'other', label: 'Other overhead', color: '#ecb83c' },
-  { key: 'unallocated', label: 'Unallocated', color: '#e3ded3' },
+  { key: 'unallocated', label: 'Flexible overhead', color: '#e3ded3' },
 ] as const
 
 type GroupKey = (typeof GROUPS)[number]['key']

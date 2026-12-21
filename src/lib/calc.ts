@@ -79,7 +79,7 @@ export interface StatusInputs {
   ytdHours: Record<YtdKey, number>
 }
 
-export type AllocationGroup = 'fixed' | 'billable' | 'overhead'
+export type AllocationGroup = 'fixed' | 'billable' | 'overhead' | 'flex'
 
 export interface AllocationRow {
   key: string
@@ -92,9 +92,10 @@ export interface AllocationRow {
 
 export interface PlanResult {
   hoursPerYear: number // G3
+  /** Ends with the 'flex' row, so the total always equals the annual schedule. */
   rows: AllocationRow[]
   total: { hoursPerWeek: number; hoursPerYear: number; pct: number }
-  /** Hours the allocation leaves over (+) or overshoots (−) vs. the annual schedule. */
+  /** Hours left for the flexible overhead row (+ = room to allocate, − = over-allocated). */
   unallocatedHours: number
 }
 
@@ -123,12 +124,15 @@ export function computePlan(p: PlanInputs): PlanResult {
     pct: div(hoursPerYear, g3) ?? 0,
   })
 
-  const rows: AllocationRow[] = [
+  const entered: AllocationRow[] = [
     fromYear('holiday', 'fixed', 'Holiday (7 days/year)', HOLIDAY_HOURS_PER_YEAR),
     fromYear('ppl', 'fixed', 'PPL', p.pplHoursPerYear),
     fromYear('billable', 'billable', 'Project Billable', p.billablePct * g3),
     ...p.overhead.map((r) => fromYear(r.id, 'overhead', r.label, overheadHoursPerYear(r, g3))),
   ]
+  // Flexible overhead absorbs whatever the schedule has left, so the user never has to balance to 100% by hand.
+  const unallocatedHours = g3 - entered.reduce((t, r) => t + r.hoursPerYear, 0)
+  const rows: AllocationRow[] = [...entered, fromYear('flex', 'flex', 'Flexible overhead', unallocatedHours)]
   const total = rows.reduce(
     (t, r) => ({
       hoursPerWeek: t.hoursPerWeek + r.hoursPerWeek,
@@ -137,7 +141,7 @@ export function computePlan(p: PlanInputs): PlanResult {
     }),
     { hoursPerWeek: 0, hoursPerYear: 0, pct: 0 },
   )
-  return { hoursPerYear: g3, rows, total, unallocatedHours: g3 - total.hoursPerYear }
+  return { hoursPerYear: g3, rows, total, unallocatedHours }
 }
 
 export type PaceStatus = 'ahead' | 'onPace' | 'atRisk' | 'behind'

@@ -68,9 +68,10 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleShe
 export function sheetLayout(overheadCount: number) {
   const billable = 5
   const firstOverhead = 6
-  const total = firstOverhead + overheadCount
+  const flex = firstOverhead + overheadCount
+  const total = flex + 1
   const asOf = total + 3
-  return { billable, firstOverhead, total, asOf }
+  return { billable, firstOverhead, flex, total, asOf }
 }
 
 export function buildCells(p: PlanInputs, s: StatusInputs, plan: PlanResult, r: RemainingResult): Record<string, Cell> {
@@ -149,6 +150,12 @@ export function buildCells(p: PlanInputs, s: StatusInputs, plan: PlanResult, r: 
     c[`C${n}`] = o.basis === 'year' ? { v: o.value, s: S.inNum } : { f: o.basis === 'week' ? `B${n}*52` : `D${n}*$G$3`, v: pr.hoursPerYear, s: S.num }
     c[`D${n}`] = o.basis === 'pct' ? { v: o.value, s: S.inPct } : { f: `C${n}/$G$3`, v: pr.pct, s: S.pct }
   })
+  // Flexible overhead: the year hours left after every other row (G3 = annual hours, see spreadsheet-spec).
+  const fx = L.flex
+  c[`A${fx}`] = t('Flexible overhead')
+  c[`B${fx}`] = { f: `C${fx}/52`, v: row('flex').hoursPerWeek, s: S.num }
+  c[`C${fx}`] = { f: `$G$3-SUM(C3:C${fx - 1})`, v: row('flex').hoursPerYear, s: S.num }
+  c[`D${fx}`] = { f: `C${fx}/$G$3`, v: row('flex').pct, s: S.pct }
   return c
 }
 

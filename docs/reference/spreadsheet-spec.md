@@ -89,7 +89,7 @@ D36 = 70.24%.
 - Instruction #4 mentions D5–D8, but the editable percentages are actually D6–D9 (D5 is derived from B5). App labels fields by name.
 - B20–B23 (YTD PPL/Admin/BD/Non-billable) are inputs that feed nothing. App keeps them as reference and warns if they don't reconcile.
 - No guard against division by zero or revised % > 100%. App shows "—"/an over-100% warning instead of `#DIV/0!`.
-- Total allocation is allowed to be ≠ 100%; the app surfaces the unallocated/over-allocated hours.
+- Total allocation is allowed to be ≠ 100% in the workbook. The app adds a "Flexible overhead" row (C = G3 − SUM of the other rows) so the total is always 100%; it goes negative (red) when the plan is over-allocated. The xlsx export carries the same row.
 - Weekly revised hours use G2 (schedule hours/week), not hours remaining ÷ weeks remaining.
 - Holiday (56 h) is a constant; "Estimated holiday hours remaining" (B34) is entered separately.
 - The file was authored in SharePoint (`…/Practice/Utilization/`) and carries a Microsoft sensitivity label (`docMetadata/LabelInfo.xml`).
