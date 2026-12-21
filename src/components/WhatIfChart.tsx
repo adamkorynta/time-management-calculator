@@ -1,5 +1,5 @@
 import { CartesianGrid, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, ComposedChart } from 'recharts'
-import { computeWhatIfCurve, type PlanInputs, type RemainingResult, type StatusInputs } from '../lib/calc'
+import { computeRemaining, computeWhatIfCurve, type PlanInputs, type RemainingResult, type StatusInputs, type WhatIfPoint } from '../lib/calc'
 import { fmtPct } from '../lib/format'
 
 interface Props {
@@ -13,17 +13,32 @@ const TICK = { fontSize: 12, fontWeight: 600, fill: COLORS.axis } as const
 const MIN_PCT = 0.5
 const MAX_PCT = 1
 
+/** Samples the curve, plus one point exactly on the leave limit so the color change lands on the limit line. */
+function curveWithLimit(plan: PlanInputs, status: StatusInputs, maxKeeping: number | null): WhatIfPoint[] {
+  const curve = computeWhatIfCurve(plan, status, MIN_PCT, MAX_PCT)
+  if (maxKeeping === null || maxKeeping <= MIN_PCT || maxKeeping >= MAX_PCT) return curve
+  const yearEndPct = computeRemaining(plan, { ...status, adjustedBillablePct: maxKeeping }).yearEndBillablePct
+  if (yearEndPct === null) return curve
+  return [...curve, { adjustedPct: maxKeeping, yearEndPct, keepsLeave: true }].sort((a, b) => a.adjustedPct - b.adjustedPct)
+}
+
 /** Year-end billable % for each adjusted (what-if) billable %, against the original target. */
 export default function WhatIfChart({ plan, status, result }: Props) {
-  const curve = computeWhatIfCurve(plan, status, MIN_PCT, MAX_PCT)
-  // Split the line at the leave-respecting limit so the part that eats into planned leave shows in red.
-  const data = curve.map((p) => ({
-    adjusted: p.adjustedPct,
-    keeps: p.keepsLeave ? p.yearEndPct : undefined,
-    cuts: p.keepsLeave ? undefined : p.yearEndPct,
-  }))
-  const current = result.yearEndBillablePct
   const maxKeeping = result.whatIfMaxPctKeepingLeave
+  const curve = curveWithLimit(plan, status, maxKeeping)
+  // Split the line at the leave-respecting limit so the part that eats into planned leave shows in red.
+  // The points on either side of a switch are shared by both series so the two lines meet without a gap.
+  const data = curve.map((p, i) => {
+    const switchesNext = i < curve.length - 1 && curve[i + 1].keepsLeave !== p.keepsLeave
+    const switchesPrev = i > 0 && curve[i - 1].keepsLeave !== p.keepsLeave
+    const shared = switchesNext || switchesPrev
+    return {
+      adjusted: p.adjustedPct,
+      keeps: p.keepsLeave || shared ? p.yearEndPct : undefined,
+      cuts: !p.keepsLeave || shared ? p.yearEndPct : undefined,
+    }
+  })
+  const current = result.yearEndBillablePct
 
   return (
     <ResponsiveContainer width="100%" height={260}>
