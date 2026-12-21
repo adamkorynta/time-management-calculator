@@ -206,6 +206,15 @@ describe('computeBurnUp', () => {
     expect(computeBurnUp(DEFAULT_PLAN, { ...DEFAULT_STATUS, asOf: 'not-a-date' }, r)).toEqual([])
   })
 
+  it('never projects a revised pace that lands on target when it is not achievable', () => {
+    const plan = { ...DEFAULT_PLAN, billablePct: 0.8 }
+    const status = { ...DEFAULT_STATUS, ytdTotalHours: 1680, ytdBillablePct: 0.711, plannedPplRemaining: 0, plannedHolidayRemaining: 16 }
+    const impossible = computeRemaining(plan, status)
+    const points = computeBurnUp(plan, status, impossible)
+    expect(points.every((p) => p.requiredPace === undefined)).toBe(true)
+    expect(points[points.length - 1].maxPace).toBeCloseTo(impossible.ytdBillableHours + impossible.hoursRemaining, 6)
+  })
+
   it('measures variance from a straight line to the target, so the revised pace ends on zero', () => {
     const points = computeBurnUp(DEFAULT_PLAN, DEFAULT_STATUS, r)
     const annual = DEFAULT_STATUS.ytdTotalHours + r.hoursRemaining

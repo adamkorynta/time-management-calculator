@@ -321,8 +321,10 @@ export interface BurnUpPoint {
   week: number
   /** YTD billable hours (drawn up to the as-of date). */
   actual?: number
-  /** Billable hours if the rest of the year is billed at the revised % (lands on the original target). */
+  /** Billable hours if the rest of the year is billed at the revised % (lands on the original target). Omitted when not achievable. */
   requiredPace?: number
+  /** Billable hours if 100% of the rest of the year is billable: the ceiling. Drawn only when the revised target is not achievable. */
+  maxPace?: number
   /** Billable hours if the rest of the year is billed at the original %. */
   originalPace?: number
   /** Billable hours if the rest of the year is billed at the current what-if (adjusted) %. */
@@ -343,6 +345,8 @@ export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult
   const requiredRemaining = Math.max(r.billableHoursStillNeeded, 0)
   const originalRemaining = p.billablePct * r.hoursRemaining
   const whatIfRemaining = s.adjustedBillablePct * r.hoursRemaining
+  // Past 100% billable the revised pace can't be billed, so show the ceiling instead of a pace that lands on target.
+  const achievable = r.targetStatus !== 'impossible'
 
   const weeks = new Set<number>([0, elapsed, elapsed + remaining])
   for (let w = Math.ceil(elapsed); w < elapsed + remaining; w++) weeks.add(w)
@@ -353,7 +357,8 @@ export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult
       if (week <= elapsed) point.actual = elapsed > 0 ? (ytd * week) / elapsed : 0
       if (week >= elapsed) {
         const share = (week - elapsed) / remaining
-        point.requiredPace = ytd + requiredRemaining * share
+        if (achievable) point.requiredPace = ytd + requiredRemaining * share
+        else point.maxPace = ytd + r.hoursRemaining * share
         point.originalPace = ytd + originalRemaining * share
         point.whatIfPace = ytd + whatIfRemaining * share
       }
@@ -367,7 +372,7 @@ export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult
  */
 export function burnUpVariance(points: BurnUpPoint[], target: number, annualHours: number): BurnUpPoint[] {
   const end = Math.max(...points.map((p) => p.week))
-  const series = ['actual', 'requiredPace', 'originalPace', 'whatIfPace'] as const
+  const series = ['actual', 'requiredPace', 'maxPace', 'originalPace', 'whatIfPace'] as const
   return points.map((p) => {
     const plan = (target * p.week) / end
     const out: BurnUpPoint = { week: p.week }

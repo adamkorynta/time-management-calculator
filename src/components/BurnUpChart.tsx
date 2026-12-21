@@ -9,7 +9,7 @@ interface Props {
   result: RemainingResult
 }
 
-const COLORS = { actual: '#003e53', required: '#007390', original: '#8fa6ae', whatIf: '#2e7d32', target: '#ecb83c', axis: '#003e53' } as const
+const COLORS = { actual: '#003e53', required: '#007390', original: '#8fa6ae', whatIf: '#2e7d32', max: '#b02a37', target: '#ecb83c', axis: '#003e53' } as const
 const TICK = { fontSize: 12, fontWeight: 600, fill: COLORS.axis } as const
 /** Week offset of the first day of each month in a non-leap year (1 Jan = 0). */
 const MONTH_STARTS = Array.from({ length: 12 }, (_, m) => (Date.UTC(2001, m, 1) - Date.UTC(2001, 0, 1)) / (7 * 86400000))
@@ -89,6 +89,7 @@ export default function BurnUpChart({ plan, status, result }: Props) {
     <>
       <div className="d-flex justify-content-between align-items-center small text-body-secondary mb-1">
         <span>Drag across the chart to zoom the time axis.</span>
+        {result.targetStatus === 'impossible' && <span className="text-danger fw-semibold">Revised target not achievable: even 100% billable falls short.</span>}
         <div className="d-flex gap-2">
           <div className="btn-group btn-group-sm" role="group" aria-label="Chart view">
             <button type="button" className={`btn btn-outline-secondary py-0 ${mode === 'hours' ? 'active' : ''}`} onClick={() => setMode('hours')}>
@@ -128,6 +129,7 @@ export default function BurnUpChart({ plan, status, result }: Props) {
         )}
         <Line dataKey="actual" name="YTD billable (actual)" stroke={COLORS.actual} strokeWidth={3} dot={false} isAnimationActive={false} />
         <Line dataKey="requiredPace" name="Projected at revised %" stroke={COLORS.required} strokeWidth={3} dot={false} isAnimationActive={false} />
+        <Line dataKey="maxPace" name="Maximum possible (100% billable)" stroke={COLORS.max} strokeWidth={3} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
         <Line dataKey="originalPace" name="Projected at original %" stroke={COLORS.original} strokeWidth={3} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
         <Line dataKey="whatIfPace" name="Projected at what-if %" stroke={COLORS.whatIf} strokeWidth={3} strokeDasharray="2 3" dot={false} isAnimationActive={false} />
         {drag && drag.from !== drag.to && (
