@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent } from 'react'
 import { CartesianGrid, ComposedChart, Legend, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { computeBurnUp, type PlanInputs, type RemainingResult, type StatusInputs } from '../lib/calc'
+import { burnUpVariance, computeBurnUp, type PlanInputs, type RemainingResult, type StatusInputs } from '../lib/calc'
 import { fmtHours } from '../lib/format'
 
 interface Props {
@@ -15,23 +15,47 @@ const TICK = { fontSize: 12, fontWeight: 600, fill: COLORS.axis } as const
 const MONTH_STARTS = Array.from({ length: 12 }, (_, m) => (Date.UTC(2001, m, 1) - Date.UTC(2001, 0, 1)) / (7 * 86400000))
 
 /** Month name for a week offset from 1 January (a week is 7 days; the year is irrelevant to the name). */
-const monthLabel = (week: number) => new Date(2000, 0, 1 + Math.round(week * 7)).toLocaleString('en-US', { month: 'short' })
+// Uses a non-leap year so the week offsets line up with MONTH_STARTS (a leap year shifts later months by a day).
+const monthLabel = (week: number) => new Date(2001, 0, 1 + Math.round(week * 7)).toLocaleString('en-US', { month: 'short' })
+
+/** Week where the actual line first rises to `floor` (0 if it starts above it, or never gets there). */
+const floorCrossingWeek = (points: { week: number; actual?: number }[], floor: number): number => {
+  const actual = points.filter((p): p is { week: number; actual: number } => typeof p.actual === 'number')
+  const i = actual.findIndex((p) => p.actual >= floor)
+  if (i <= 0) return 0
+  const a = actual[i - 1]
+  const b = actual[i]
+  return a.week + ((floor - a.actual) / (b.actual - a.actual)) * (b.week - a.week)
+}
 
 /** Cumulative billable hours through the year: actual YTD, then projected at the revised, original, and what-if billable %. */
 export default function BurnUpChart({ plan, status, result }: Props) {
   // Zoom window in week units (null = full year) and the week span of an in-progress drag.
   const [zoom, setZoom] = useState<{ lo: number; hi: number } | null>(null)
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
+  // Hours show cumulative billable hours; variance shows each line minus a straight line to the target, as a share of annual hours.
+  const [mode, setMode] = useState<'hours' | 'variance'>('hours')
   const plotRef = useRef<HTMLDivElement>(null)
-  const points = computeBurnUp(plan, status, result)
+  const base = computeBurnUp(plan, status, result)
   const target = result.originalBillableHours
+  const annualHours = status.ytdTotalHours + result.hoursRemaining
+  const points = mode === 'variance' ? burnUpVariance(base, target, annualHours) : base
+  // Hours mode starts the Y axis near YTD so the forecast fills the chart; earlier actual hours are clipped.
+  const yMin = Math.floor((result.ytdBillableHours * 0.8) / 100) * 100
   const hoursFmt = (v: unknown) => fmtHours(typeof v === 'number' ? v : null)
+  const signedPctFmt = (v: unknown) => {
+    const n = typeof v === 'number' ? v : null
+    return n === null ? '—' : `${n > 0 ? '+' : ''}${(n * 100).toFixed(1)}%`
+  }
+  const valueFmt = mode === 'variance' ? (v: unknown) => `${signedPctFmt(v)} pts` : (v: unknown) => `${hoursFmt(v)} h`
 
-  if (points.length === 0) {
+  if (base.length === 0) {
     return <div className="text-body-secondary small">Enter a valid as-of date to see the projection.</div>
   }
 
-  const weekLo = zoom?.lo ?? 0
+  // Hours mode starts the time axis where the actual line enters the plot, so the clipped early weeks are not shown.
+  const hoursStart = mode === 'hours' ? floorCrossingWeek(base, yMin) : 0
+  const weekLo = zoom?.lo ?? hoursStart
   const weekHi = zoom?.hi ?? 52
   const ticks = MONTH_STARTS.filter((w) => w >= weekLo && w <= weekHi)
   // Plot-area insets from the chart margins plus the Y-axis width (see the margin and width props below).
@@ -65,11 +89,21 @@ export default function BurnUpChart({ plan, status, result }: Props) {
     <>
       <div className="d-flex justify-content-between align-items-center small text-body-secondary mb-1">
         <span>Drag across the chart to zoom the time axis.</span>
-        {zoom && (
-          <button type="button" className="btn btn-sm btn-outline-secondary py-0" onClick={() => setZoom(null)}>
-            Reset zoom
-          </button>
-        )}
+        <div className="d-flex gap-2">
+          <div className="btn-group btn-group-sm" role="group" aria-label="Chart view">
+            <button type="button" className={`btn btn-outline-secondary py-0 ${mode === 'hours' ? 'active' : ''}`} onClick={() => setMode('hours')}>
+              Hours
+            </button>
+            <button type="button" className={`btn btn-outline-secondary py-0 ${mode === 'variance' ? 'active' : ''}`} onClick={() => setMode('variance')}>
+              Variance
+            </button>
+          </div>
+          {zoom && (
+            <button type="button" className="btn btn-sm btn-outline-secondary py-0" onClick={() => setZoom(null)}>
+              Reset zoom
+            </button>
+          )}
+        </div>
       </div>
     <div ref={plotRef} onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={() => setDrag(null)} style={{ userSelect: 'none' }}>
     <ResponsiveContainer width="100%" height={260}>
@@ -80,10 +114,18 @@ export default function BurnUpChart({ plan, status, result }: Props) {
 
         <CartesianGrid stroke="#e3ded3" strokeDasharray="3 3" />
         <XAxis dataKey="week" type="number" domain={[weekLo, weekHi]} allowDataOverflow ticks={ticks} tickFormatter={monthLabel} tick={TICK} height={28} />
-        <YAxis domain={[0, 'auto']} tickFormatter={(v) => fmtHours(Number(v))} tick={TICK} width={64} />
-        <Tooltip formatter={(v, name) => [`${hoursFmt(v)} h`, name]} labelFormatter={(v) => `Week ${Math.round(Number(v))} (${monthLabel(Number(v))})`} />
+        {mode === 'variance' ? (
+          <YAxis domain={['auto', 'auto']} tickFormatter={(v) => signedPctFmt(v)} tick={TICK} width={64} />
+        ) : (
+          <YAxis domain={[yMin, 'auto']} allowDataOverflow tickFormatter={(v) => fmtHours(Number(v))} tick={TICK} width={64} />
+        )}
+        <Tooltip formatter={(v, name) => [valueFmt(v), name]} labelFormatter={(v) => `Week ${Math.round(Number(v))} (${monthLabel(Number(v))})`} />
         <Legend wrapperStyle={{ fontSize: 12, fontWeight: 600 }} />
-        <ReferenceLine y={target} stroke={COLORS.target} strokeWidth={2} strokeDasharray="6 4" label={{ value: `Target ${fmtHours(target)} h`, position: 'insideTopLeft', ...TICK }} />
+        {mode === 'variance' ? (
+          <ReferenceLine y={0} stroke={COLORS.target} strokeWidth={2} strokeDasharray="6 4" label={{ value: 'Straight line to target', position: 'insideTopLeft', ...TICK }} />
+        ) : (
+          <ReferenceLine y={target} stroke={COLORS.target} strokeWidth={2} strokeDasharray="6 4" label={{ value: `Target ${fmtHours(target)} h`, position: 'insideTopLeft', ...TICK }} />
+        )}
         <Line dataKey="actual" name="YTD billable (actual)" stroke={COLORS.actual} strokeWidth={3} dot={false} isAnimationActive={false} />
         <Line dataKey="requiredPace" name="Projected at revised %" stroke={COLORS.required} strokeWidth={3} dot={false} isAnimationActive={false} />
         <Line dataKey="originalPace" name="Projected at original %" stroke={COLORS.original} strokeWidth={3} strokeDasharray="5 4" dot={false} isAnimationActive={false} />

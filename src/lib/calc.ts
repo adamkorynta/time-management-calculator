@@ -357,6 +357,21 @@ export function computeBurnUp(p: PlanInputs, s: StatusInputs, r: RemainingResult
     })
 }
 
+/**
+ * Burn-up as a share of annual hours above (+) or below (−) a straight line from 0 to the annual target at the
+ * end of the year. Each series keeps its own shape, so the gaps between projections are easier to see.
+ */
+export function burnUpVariance(points: BurnUpPoint[], target: number, annualHours: number): BurnUpPoint[] {
+  const end = Math.max(...points.map((p) => p.week))
+  const series = ['actual', 'requiredPace', 'originalPace', 'whatIfPace'] as const
+  return points.map((p) => {
+    const plan = (target * p.week) / end
+    const out: BurnUpPoint = { week: p.week }
+    for (const k of series) if (p[k] !== undefined) out[k] = (p[k] - plan) / annualHours
+    return out
+  })
+}
+
 export interface WeeklyTargets {
   /** Billable hours a normal week (no PPL or holidays) must bill to hit the original % for the full year. */
   fullYearHoursPerWeek: number | null

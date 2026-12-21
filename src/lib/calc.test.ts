@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocationStatus, computeBurnUp, computePlan, computeRemaining, computeWeeklyTargets, computeWhatIfCurve, DEFAULT_PLAN, DEFAULT_STATUS, paceStatus } from './calc'
+import { allocationStatus, burnUpVariance, computeBurnUp, computePlan, computeRemaining, computeWeeklyTargets, computeWhatIfCurve, DEFAULT_PLAN, DEFAULT_STATUS, paceStatus } from './calc'
 
 // Expected values are the cached results saved in the original workbook.
 describe('computePlan (workbook defaults)', () => {
@@ -204,5 +204,15 @@ describe('computeBurnUp', () => {
 
   it('is empty for an invalid as-of date', () => {
     expect(computeBurnUp(DEFAULT_PLAN, { ...DEFAULT_STATUS, asOf: 'not-a-date' }, r)).toEqual([])
+  })
+
+  it('measures variance from a straight line to the target, so the revised pace ends on zero', () => {
+    const points = computeBurnUp(DEFAULT_PLAN, DEFAULT_STATUS, r)
+    const annual = DEFAULT_STATUS.ytdTotalHours + r.hoursRemaining
+    const variance = burnUpVariance(points, r.originalBillableHours, annual)
+    const last = variance[variance.length - 1]
+    expect(last.requiredPace).toBeCloseTo(0, 6)
+    expect(last.originalPace).toBeCloseTo((points[points.length - 1].originalPace! - r.originalBillableHours) / annual, 6)
+    expect(variance[0].actual).toBeCloseTo(0, 6)
   })
 })
